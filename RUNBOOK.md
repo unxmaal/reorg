@@ -6,7 +6,7 @@ Build `reorg`, a toolkit that runs three agents in sequence against a target rep
 2. **Design.** An agent given only `essence.md` (no repo, no context bundle) writes a fresh architecture, `design.md`. Run N times. It keeps the normal Claude Code setup, mcm MCP included, so it knows how to work; that it might find traces of the original there is an accepted compromise.
 3. **Compare.** An agent with full context (the original repo, its history, the essence, all N designs, the user's normal tools and knowledge) finds where the designs do better than the original and writes `ideas.json`. Each idea records which designs proposed it, so convergent ideas stand out.
 
-the owner scores each idea (`known`, `novel_wrong`, `novel_adopt`). The adopt rate is the measure of the hypothesis.
+The output is `ideas.json`, ranked best first. Ideas that several designs reached on their own are the strongest signal.
 
 ## How to work this runbook
 
@@ -35,16 +35,16 @@ the owner scores each idea (`known`, `novel_wrong`, `novel_adopt`). The adopt ra
 | 2.4 → 2.5 | 0.1 | Serial: `context.py`. Parallel with phases 1, 3 to 5 |
 | 2.6 | 2.2, 2.5 | `context.py` |
 | 3.1 → 3.2 → 3.3 → 3.4 → 3.5 | 2.3 | Serial: `agent.py` |
-| 4.1 → 4.2 → 4.3 | 0.1 | Serial: `schemas.py`. Parallel with phases 1 to 3 |
+| 4.1 → 4.2 | 0.1 | Serial: `schemas.py`. Parallel with phases 1 to 3 |
 | 5.1 | 0.1 | Parallel with phases 1 to 4 |
 | 5.2, 5.3 | 5.1 | Parallel with each other |
 | 5.4 | 5.1, 4.1 | Embeds the `IdeaList` shape |
-| 6.1 → 6.3 | 1.2, 2.6, 3.5, 4.3, all of phase 5 | Serial: `steps.py` |
+| 6.1 → 6.3 | 1.2, 2.6, 3.5, 4.2, all of phase 5 | Serial: `steps.py` |
 | 7.1 → 7.3 | 6.3 | Serial: `pipeline.py` |
-| 8.1 → 8.5 | 7.3 | Serial: `cli.py` |
+| 8.1 → 8.3 | 7.3 | Serial: `cli.py` |
 | 9.1 | 8.1 | Live, small cost against the subscription |
-| 9.2 → 9.3 | 9.1, 8.5 | the owner runs or approves |
-| 10.1 | 8.5 | |
+| 9.2 → 9.3 | 9.1, 8.3 | the owner runs or approves |
+| 10.1 | 8.3 | |
 | 10.2 | 9.2 | |
 
 Widest point: after 0.1, four agents can run at once (paths→sandbox→agent, context, schemas, prompts).
@@ -60,7 +60,7 @@ Widest point: after 0.1, four agents can run at once (paths→sandbox→agent, c
 | Billing | Subscription only. `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from every agent's env so Claude Code cannot fall back to API billing. No `--bare` (it requires an API key) |
 | Agents | Every agent is normal Claude Code with the user's settings, hooks and MCP (mcm-engine included), `--permission-mode auto`. What differs is input only. Design: a sandbox holding only `essence.md`. Distill and compare: `--add-dir <repo>` plus, because a fresh session carries none of the history a long-running session or the owner has, a context bundle in `in/context/`: git log, GitHub issues and PRs, and the owner's notes file if given |
 | Audit | Every sandbox keeps `MANIFEST.txt` (inputs the agent was given), `PROMPT.md`, `transcript.json`, `stderr.log` |
-| Run layout | `runs/<run_id>/run.json`, `sandboxes/<step>/`, `artifacts/` (`essence.md`, `designs/design-<i>.md`, `ideas.json`), `scores.jsonl` |
+| Run layout | `runs/<run_id>/run.json`, `sandboxes/<step>/`, `artifacts/` (`essence.md`, `designs/design-<i>.md`, `ideas.json`) |
 
 ---
 
@@ -173,12 +173,7 @@ Files: `src/reorg/schemas.py`, `tests/test_schemas.py`
 - `IdeaList(ideas: list[Idea] max 30)`, validator: ids unique.
 - **Test**: valid; duplicate ids fail; bad id fails; 31 ideas fail; empty `designs` fails; empty `evidence` fails.
 
-### 4.2 Verdicts
-Files: `src/reorg/schemas.py`, `tests/test_schemas.py`
-- `Verdict(idea_id: str, verdict: Literal["known","novel_wrong","novel_adopt"], note: str = "", scored_at: datetime)`.
-- **Test**: valid; bad verdict fails.
-
-### 4.3 Loader
+### 4.2 Loader
 Files: `src/reorg/schemas.py`, `tests/test_schemas.py`
 - `class SchemaError(Exception)`; `load(path: Path, model: type[T]) -> T`: parse JSON, validate; on any failure raise `SchemaError` whose message holds the path and the first validation error.
 - **Test**: good file loads; bad JSON raises with path; schema-invalid raises with path.
@@ -284,23 +279,13 @@ Files: `src/reorg/cli.py`, `pyproject.toml`, `tests/test_cli.py`, `tests/fakes/f
 
 ### 8.2 reorg runs
 Files: `src/reorg/cli.py`, `tests/test_cli.py`
-- Lists runs newest first: id, status, repo name, designs, idea count, scored count.
+- Lists runs newest first: id, status, repo name, designs, idea count.
 - **Test**: two fixture run dirs; order and fields.
 
 ### 8.3 reorg ideas
 Files: `src/reorg/cli.py`, `tests/test_cli.py`
-- `reorg ideas <run_id>`: ideas in file order, each as `id  title  [cost]  designs: 1,3` plus the current verdict if scored. `--full` adds `original_does`, `proposal`, `why_better`, `risk`, `evidence`.
-- **Test**: fixture run with three ideas, one scored: exact lines.
-
-### 8.4 reorg score
-Files: `src/reorg/cli.py`, `tests/test_cli.py`
-- `reorg score <run_id> <idea_id> <known|novel_wrong|novel_adopt> [--note TEXT]`: appends a `Verdict` line to `scores.jsonl`. Unknown id: exit 1, message names it. Rescoring appends; the latest wins.
-- **Test**: score, rescore, unknown id.
-
-### 8.5 reorg report
-Files: `src/reorg/cli.py`, `tests/test_cli.py`
-- `reorg report [run_id ...]` (default: all done runs): per run and in total: ideas, scored, count per verdict, adopt rate = novel_adopt / scored, and adopt rate split by convergent ideas (2+ designs) vs single-design ideas.
-- **Test**: fixture with known scores: exact numbers.
+- `reorg ideas <run_id>`: ideas in file order, each as `id  title  [cost]  designs: 1,3`, with ideas from 2+ designs marked `*`. `--full` adds `original_does`, `proposal`, `why_better`, `risk`, `evidence`.
+- **Test**: fixture run with three ideas, one convergent: exact lines.
 
 ---
 
@@ -314,8 +299,8 @@ Files: `tests/live/test_billing.py`
 
 ### 9.2 Pilot run on mcm-engine
 - `uv run reorg run ~/projects/mcm-engine --designs 3`.
-- the owner reads `essence.md`: does it carry the soul of the project? Then `reorg ideas --full`, `reorg score` each idea, `reorg report`.
-- Store the result (adopt rate, best ideas, what the essence missed) with `add_knowledge`.
+- the owner reads `essence.md`: does it carry the soul of the project? Then `reorg ideas --full`.
+- Store the result (best ideas, what the essence missed) with `add_knowledge`.
 
 ### 9.3 Real target
 - the owner picks an old, large, evolved repo. Same commands. This run tests the hypothesis; the pilot only tests the tool.
@@ -326,7 +311,7 @@ Files: `tests/live/test_billing.py`
 
 ### 10.1 README
 Files: `README.md`
-- What reorg does (three steps), install (`uv sync`), that it runs on the Claude Code subscription, the five CLI commands with one example each, where runs live. Under 80 lines.
+- What reorg does (three steps), install (`uv sync`), that it runs on the Claude Code subscription, the three CLI commands with one example each, where runs live. Under 80 lines.
 
 ### 10.2 Legacy material
 Files: `legacy/*`
