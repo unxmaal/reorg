@@ -16,3 +16,29 @@ def history(repo: Path, dest: Path, max_commits: int = 2000) -> int:
         check=True, capture_output=True, text=True,
     ).stdout.split()
     return len(hashes)
+
+
+def github(repo: Path, dest_dir: Path, run=subprocess.run) -> list[str]:
+    """Write GitHub issues and PRs for repo into dest_dir; return names written, or [] without gh."""
+    queries = {
+        "issues.json": ["gh", "issue", "list", "--state", "all", "--limit", "10000",
+                        "--json", "number,title,body,state,comments,closedAt"],
+        "prs.json": ["gh", "pr", "list", "--state", "all", "--limit", "10000",
+                     "--json", "number,title,body,state,mergedAt,comments"],
+    }
+    outputs = {}
+    try:
+        view = run(["gh", "repo", "view"], cwd=repo, capture_output=True, text=True)
+        if view.returncode != 0:
+            return []
+        for name, cmd in queries.items():
+            res = run(cmd, cwd=repo, capture_output=True, text=True)
+            if res.returncode != 0:
+                return []
+            outputs[name] = res.stdout
+    except FileNotFoundError:
+        return []
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for name, text in outputs.items():
+        (dest_dir / name).write_text(text)
+    return list(outputs)
