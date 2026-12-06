@@ -29,3 +29,30 @@ def test_run_end_to_end(tmp_path, git_repo, monkeypatch, capsys):
     art = run_dir / "artifacts"
     assert (art / "essence.md").exists() and (art / "ideas.json").exists()
     assert (art / "designs" / "design-2.md").exists()
+
+
+IDEA = {
+    "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+}
+
+
+def make_run(home, run_id, repo, status, designs, ideas=None):
+    d = home / "runs" / run_id
+    (d / "artifacts").mkdir(parents=True)
+    (d / "run.json").write_text(json.dumps({"repo": repo, "status": status, "designs": designs}))
+    if ideas is not None:
+        (d / "artifacts" / "ideas.json").write_text(json.dumps({"ideas": ideas}))
+    return d
+
+
+def test_runs_lists_newest_first(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    monkeypatch.setenv("REORG_HOME", str(home))
+    make_run(home, "20260101T000000Z-aaaaaa", "/x/old", "done", 3, [IDEA])
+    make_run(home, "20260202T000000Z-bbbbbb", "/y/new", "failed", 2)
+    assert cli.main(["runs"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "20260202T000000Z-bbbbbb  failed  new  designs=2  ideas=0",
+        "20260101T000000Z-aaaaaa  done  old  designs=3  ideas=1",
+    ]

@@ -44,6 +44,17 @@ def _run(args: argparse.Namespace) -> int:
     return 0 if status == "done" else 1
 
 
+def _runs(args: argparse.Namespace) -> int:
+    runs_dir = paths.reorg_home() / "runs"
+    for d in sorted((p for p in runs_dir.glob("*") if (p / "run.json").exists()), reverse=True):
+        run = json.loads((d / "run.json").read_text())
+        ideas_json = d / "artifacts" / "ideas.json"
+        count = len(json.loads(ideas_json.read_text())["ideas"]) if ideas_json.exists() else 0
+        name = Path(run["repo"]).name
+        print(f"{d.name}  {run['status']}  {name}  designs={run['designs']}  ideas={count}")
+    return 0
+
+
 def _binary() -> tuple[str, ...]:
     return tuple(os.environ.get("REORG_AGENT_BIN", "").split()) or ("claude",)
 
@@ -58,5 +69,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--notes")
     p.add_argument("--resume")
     p.set_defaults(fn=_run)
+    sub.add_parser("runs").set_defaults(fn=_runs)
     args = parser.parse_args(argv)
     return args.fn(args)
