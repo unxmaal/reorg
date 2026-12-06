@@ -5,8 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from reorg import paths, pipeline
-from reorg.schemas import SchemaError
+from reorg import paths, pipeline, schemas
+from reorg.schemas import IdeaList, SchemaError
 from reorg.steps import Ctx, StepFailed
 
 gh_run = subprocess.run
@@ -55,6 +55,23 @@ def _runs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ideas(args: argparse.Namespace) -> int:
+    path = paths.reorg_home() / "runs" / args.run_id / "artifacts" / "ideas.json"
+    try:
+        ideas = schemas.load(path, IdeaList).ideas
+    except SchemaError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    for i in ideas:
+        star = " *" if len(i.designs) > 1 else ""
+        print(f"{i.id}  {i.title}  [{i.adoption_cost}]  designs: {','.join(map(str, i.designs))}{star}")
+        if args.full:
+            for field in ("original_does", "proposal", "why_better", "risk"):
+                print(f"    {field}: {getattr(i, field)}")
+            print(f"    evidence: {'; '.join(i.evidence)}")
+    return 0
+
+
 def _binary() -> tuple[str, ...]:
     return tuple(os.environ.get("REORG_AGENT_BIN", "").split()) or ("claude",)
 
@@ -70,5 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--resume")
     p.set_defaults(fn=_run)
     sub.add_parser("runs").set_defaults(fn=_runs)
+    p = sub.add_parser("ideas")
+    p.add_argument("run_id")
+    p.add_argument("--full", action="store_true")
+    p.set_defaults(fn=_ideas)
     args = parser.parse_args(argv)
     return args.fn(args)

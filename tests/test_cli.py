@@ -46,6 +46,41 @@ def make_run(home, run_id, repo, status, designs, ideas=None):
     return d
 
 
+def three_ideas():
+    return [
+        {**IDEA, "id": "alpha", "title": "Alpha", "designs": [1, 3], "adoption_cost": "M"},
+        {**IDEA, "id": "beta", "title": "Beta", "designs": [2], "adoption_cost": "L"},
+        {**IDEA, "id": "gamma", "title": "Gamma", "designs": [3]},
+    ]
+
+
+def test_ideas(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    monkeypatch.setenv("REORG_HOME", str(home))
+    make_run(home, "r1", "/x/old", "done", 3, three_ideas())
+    assert cli.main(["ideas", "r1"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "alpha  Alpha  [M]  designs: 1,3 *",
+        "beta  Beta  [L]  designs: 2",
+        "gamma  Gamma  [S]  designs: 3",
+    ]
+
+
+def test_ideas_full(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    monkeypatch.setenv("REORG_HOME", str(home))
+    make_run(home, "r1", "/x/old", "done", 3, three_ideas()[:1])
+    assert cli.main(["ideas", "r1", "--full"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "alpha  Alpha  [M]  designs: 1,3 *",
+        "    original_does: a",
+        "    proposal: b",
+        "    why_better: c",
+        "    risk: d",
+        "    evidence: e",
+    ]
+
+
 def test_runs_lists_newest_first(tmp_path, monkeypatch, capsys):
     home = tmp_path / "home"
     monkeypatch.setenv("REORG_HOME", str(home))
