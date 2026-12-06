@@ -1,9 +1,11 @@
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from reorg import paths, steps
+from reorg.schemas import SchemaError
 
 
 def gh_fail(cmd, **kwargs):
@@ -40,6 +42,51 @@ def test_distill_nothing_written(tmp_path, git_repo, fake_runner):
     ctx = make_ctx(tmp_path, git_repo, fake_runner)
     with pytest.raises(steps.StepFailed):
         steps.distill(ctx)
+
+
+IDEA = {
+    "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+}
+
+
+def compare_ctx(tmp_path, git_repo, fake_runner, ideas: str):
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    essence = ctx.run_dir / "artifacts" / "essence.md"
+    essence.write_text("# essence\n")
+    designs = []
+    for i in (1, 2, 3):
+        d = ctx.run_dir / "artifacts" / "designs" / f"design-{i}.md"
+        d.write_text(f"design {i}\n")
+        designs.append(d)
+    fake_runner.files["compare"] = {"ideas.json": ideas}
+    return ctx, essence, designs
+
+
+def test_compare(tmp_path, git_repo, fake_runner):
+    ideas = json.dumps({"ideas": [IDEA]})
+    ctx, essence, designs = compare_ctx(tmp_path, git_repo, fake_runner, ideas)
+    result = steps.compare(ctx, essence, designs)
+    assert [i.id for i in result.ideas] == ["idea-one"]
+    assert (ctx.run_dir / "artifacts" / "ideas.json").read_text() == ideas
+    lines = manifest(ctx, "compare")
+    assert "context/history.txt" in lines
+    assert "essence.md" in lines
+    assert all(f"designs/design-{i}.md" in lines for i in (1, 2, 3))
+    assert f"add-dir: {git_repo}" in lines
+
+
+def test_compare_invalid_json(tmp_path, git_repo, fake_runner):
+    ctx, essence, designs = compare_ctx(tmp_path, git_repo, fake_runner, "not json")
+    with pytest.raises(SchemaError):
+        steps.compare(ctx, essence, designs)
+
+
+def test_compare_design_out_of_range(tmp_path, git_repo, fake_runner):
+    ideas = json.dumps({"ideas": [{**IDEA, "designs": [1, 4]}]})
+    ctx, essence, designs = compare_ctx(tmp_path, git_repo, fake_runner, ideas)
+    with pytest.raises(SchemaError):
+        steps.compare(ctx, essence, designs)
 
 
 def test_design(tmp_path, git_repo, fake_runner):

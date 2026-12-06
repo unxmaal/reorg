@@ -4,7 +4,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from reorg import agent, context, prompts, sandbox
+from reorg import agent, context, prompts, sandbox, schemas
+from reorg.schemas import IdeaList, SchemaError
 
 
 @dataclass
@@ -55,3 +56,20 @@ def design(ctx: Ctx, essence: Path, index: int) -> Path:
     sandbox.add_file(sb, essence, "essence.md")
     out = _run_agent(ctx, step, sb, prompts.render("design"), "design.md")
     return _publish(out, ctx.run_dir / "artifacts" / "designs" / f"{step}.md")
+
+
+def compare(ctx: Ctx, essence: Path, designs: list[Path]) -> IdeaList:
+    sb = sandbox.create(ctx.run_dir, "compare")
+    context.bundle(sb, ctx.repo, ctx.notes, ctx.gh_run)
+    sandbox.add_file(sb, essence, "essence.md")
+    for i, d in enumerate(designs, start=1):
+        sandbox.add_file(sb, d, f"designs/design-{i}.md")
+    prompt = prompts.render("compare", repo=ctx.repo, designs=len(designs))
+    out = _run_agent(ctx, "compare", sb, prompt, "ideas.json", (ctx.repo,))
+    ideas = schemas.load(out, IdeaList)
+    for idea in ideas.ideas:
+        bad = [n for n in idea.designs if n > len(designs)]
+        if bad:
+            raise SchemaError(f"idea {idea.id} cites design {bad[0]} of {len(designs)}")
+    _publish(out, ctx.run_dir / "artifacts" / "ideas.json")
+    return ideas
