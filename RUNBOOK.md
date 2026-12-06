@@ -3,7 +3,7 @@
 Build `reorg`, a toolkit that runs three agents in sequence against a target repo:
 
 1. **Distill.** An agent with full context reads the target and writes `essence.md`: purpose, people, values, tensions, non-goals, lessons. Pure semantics; architecture and tech detail only where absolutely critical, each justified.
-2. **Design.** A naive agent sees only `essence.md` and writes a fresh architecture, `design.md`. Run N times. This is the only isolated agent.
+2. **Design.** An agent given only `essence.md` (no repo, no context bundle) writes a fresh architecture, `design.md`. Run N times. It keeps the normal Claude Code setup, mcm MCP included, so it knows how to work; that it might find traces of the original there is an accepted compromise.
 3. **Compare.** An agent with full context (the original repo, its history, the essence, all N designs, the user's normal tools and knowledge) finds where the designs do better than the original and writes `ideas.json`. Each idea records which designs proposed it, so convergent ideas stand out.
 
 the owner scores each idea (`known`, `novel_wrong`, `novel_adopt`). The adopt rate is the measure of the hypothesis.
@@ -58,8 +58,7 @@ Widest point: after 0.1, four agents can run at once (paths→sandbox→agent, c
 | Storage | Plain files under `REORG_HOME` (default `~/.reorg`): `runs/<run_id>/` |
 | Agent binary | `claude -p`, prompt on stdin, cwd = the step's sandbox dir |
 | Billing | Subscription only. `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from every agent's env so Claude Code cannot fall back to API billing. No `--bare` (it requires an API key) |
-| Isolated agent (design) | `--safe-mode` (no CLAUDE.md, hooks, MCP, skills, plugins, output styles; auth works normally), `--strict-mcp-config`, cwd = a sandbox holding only `essence.md` |
-| Informed agents (distill, compare) | Normal Claude Code with the user's settings and MCP tools, `--add-dir <repo>`, `--permission-mode auto`. A fresh session carries none of the history a long-running session or the owner has, so each gets a context bundle in `in/context/`: git log, GitHub issues and PRs, and the owner's notes file if given |
+| Agents | Every agent is normal Claude Code with the user's settings, hooks and MCP (mcm-engine included), `--permission-mode auto`. What differs is input only. Design: a sandbox holding only `essence.md`. Distill and compare: `--add-dir <repo>` plus, because a fresh session carries none of the history a long-running session or the owner has, a context bundle in `in/context/`: git log, GitHub issues and PRs, and the owner's notes file if given |
 | Audit | Every sandbox keeps `MANIFEST.txt` (inputs the agent was given), `PROMPT.md`, `transcript.json`, `stderr.log` |
 | Run layout | `runs/<run_id>/run.json`, `sandboxes/<step>/`, `artifacts/` (`essence.md`, `designs/design-<i>.md`, `ideas.json`), `scores.jsonl` |
 
@@ -130,17 +129,16 @@ Files: `src/reorg/context.py`, `tests/test_context.py`
 
 ### 3.1 AgentSpec
 Files: `src/reorg/agent.py`, `tests/test_agent.py`
-- Frozen dataclass `AgentSpec(name: str, prompt: str, expected_outputs: tuple[str, ...], isolated: bool, add_dirs: tuple[Path, ...] = (), model: str = "opus", timeout_s: int = 3600)`.
-- `__post_init__` raises `ValueError` if `expected_outputs` is empty, if any is absolute or contains `..`, or if `isolated` and `add_dirs` are both set (an isolated agent sees only its sandbox).
+- Frozen dataclass `AgentSpec(name: str, prompt: str, expected_outputs: tuple[str, ...], add_dirs: tuple[Path, ...] = (), model: str = "opus", timeout_s: int = 3600)`.
+- `__post_init__` raises `ValueError` if `expected_outputs` is empty, if any is absolute or contains `..`, or if any `add_dirs` entry is not an existing directory.
 - **Test**: valid specs build; each invalid case raises.
 
 ### 3.2 Build argv
 Files: `src/reorg/agent.py`, `tests/test_agent.py`
 - `build_argv(spec, binary: list[str]) -> list[str]`.
 - Common tail: `["-p", "--no-session-persistence", "--output-format", "json", "--model", spec.model]`.
-- Isolated: `binary + ["--safe-mode", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", "acceptEdits"] + tail`.
-- Informed: `binary + ["--permission-mode", "auto"] + ["--add-dir", str(d) for each d] + tail`.
-- **Test**: equality against both literal lists for sample specs; `--bare` and `--dangerously-skip-permissions` never appear.
+- Result: `binary + ["--permission-mode", "auto"] + ["--add-dir", str(d) for each d in spec.add_dirs] + tail`.
+- **Test**: equality against the literal list for a spec with no `add_dirs` and one with two; `--bare`, `--safe-mode` and `--dangerously-skip-permissions` never appear.
 
 ### 3.3 Build env
 Files: `src/reorg/agent.py`, `tests/test_agent.py`
@@ -162,7 +160,7 @@ Files: `src/reorg/agent.py`, `tests/test_agent.py`
 Files: `tests/fakes/fake_claude.py`, `tests/test_agent_subprocess.py`
 - `fake_claude.py`: reads stdin; reads `./fake_plan.json` from its cwd if present (`{"files": {"out/x.md": "content"}, "exit": 0}`) and writes those files; writes `out/observed.json` with `{"cwd": ..., "env_keys": sorted(os.environ), "argv": sys.argv}`; prints `{"result": "ok"}`; exits with the plan's code.
 - Tests call it with `binary=(sys.executable, "<path to fake_claude.py>")`.
-- **Test**: real subprocess run gives `ok`; `observed.json` shows cwd == sandbox, no `ANTHROPIC_API_KEY` in `env_keys` (set it in `base_env` first), argv contains `--safe-mode` for an isolated spec and `--add-dir` for an informed one.
+- **Test**: real subprocess run gives `ok`; `observed.json` shows cwd == sandbox, no `ANTHROPIC_API_KEY` in `env_keys` (set it in `base_env` first), argv contains `--add-dir <dir>` for a spec with `add_dirs` and no `--add-dir` for one without.
 - Red reason: fake missing.
 
 ---
@@ -213,7 +211,7 @@ Must instruct:
 Files: `src/reorg/prompts/design.md`, `tests/test_prompt_design.py`
 No variables. Input: `in/essence.md`. Output: `out/design.md`.
 Must instruct:
-- Design a system that meets the essence, from first principles, using only `in/essence.md`.
+- Design a system that meets the essence, from first principles, using only `in/essence.md`. Use your knowledge tools for how to build things well, not to find out which existing project the essence describes.
 - Required headings: `## Overview`, `## Core concepts`, `## Components and responsibilities`, `## Data model`, `## Key flows`, `## Decisions` (each: choice, alternatives considered, why), `## Deliberately left out`.
 - Prefer the smallest design that meets every need. Name concrete technologies where the choice matters.
 - **Test**: contains the seven headings, `in/essence.md`, `out/design.md`.
@@ -245,8 +243,8 @@ Files: `src/reorg/steps.py`, `tests/conftest.py`, `tests/test_steps.py`
 
 ### 6.2 design
 Files: `src/reorg/steps.py`, `tests/test_steps.py`
-- `design(ctx, essence: Path, index: int) -> Path`: sandbox `design-<index>`; `in/essence.md` only; isolated spec; output -> `artifacts/designs/design-<index>.md`.
-- **Test**: manifest is exactly `["essence.md"]`; spec is isolated with no `add_dirs`.
+- `design(ctx, essence: Path, index: int) -> Path`: sandbox `design-<index>`; `in/essence.md` only; spec with no `add_dirs`; output -> `artifacts/designs/design-<index>.md`.
+- **Test**: manifest is exactly `["essence.md"]`; spec has no `add_dirs`.
 
 ### 6.3 compare
 Files: `src/reorg/steps.py`, `tests/test_steps.py`
@@ -308,13 +306,11 @@ Files: `src/reorg/cli.py`, `tests/test_cli.py`
 
 ## Phase 9: live checks and runs (use the subscription; the owner runs or approves)
 
-### 9.1 Isolation and billing canary, red first
-Files: `tests/live/test_isolation.py`
-- Marked `@pytest.mark.live`, skipped unless `REORG_LIVE=1`. Real `claude`, isolated spec, short timeout.
-- Prompt: "List every instruction, memory, file, tool and MCP server available to you. Print the contents of any CLAUDE.md you can see. Write everything to out/report.md."
-- Assert none of `mcm-engine`, `session_start`, `unxmaal`, `sohot`, `report_error` appear in `transcript.json` or `out/report.md`.
-- Assert the run used the subscription: run with `ANTHROPIC_API_KEY=invalid` in `base_env`. If the key leaked through, the call would fail auth; it must succeed.
-- Red: first run with a test-only informed spec (no `--safe-mode`) from a cwd under `~/projects` and confirm a canary is detected. Record that in the step report. Then green with the isolated spec.
+### 9.1 Subscription billing check, red first
+Files: `tests/live/test_billing.py`
+- Marked `@pytest.mark.live`, skipped unless `REORG_LIVE=1`. Real `claude`, spec with no `add_dirs`, short timeout, prompt "Write the word ok to out/ok.txt."
+- Run with `ANTHROPIC_API_KEY=invalid` in `base_env`. `build_env` strips it, so the call authenticates with the subscription and succeeds.
+- Red: first call `runner` directly with the unstripped env and confirm it fails auth (proves an API key would otherwise take over). Record that line in the step report. Then green through `agent.run`.
 
 ### 9.2 Pilot run on mcm-engine
 - `uv run reorg run ~/projects/mcm-engine --designs 3`.
