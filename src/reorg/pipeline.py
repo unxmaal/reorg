@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -28,15 +29,21 @@ def run_all(ctx: Ctx, designs: int = 3) -> dict:
     }
     _write(ctx, run)
 
-    def do(step: str, fn: Callable[[], object]):
-        result = fn()
-        run["steps"].append({"step": step, "ok": True, "finished_at": _now()})
-        _write(ctx, run)
-        return result
+    def do(step: str, artifact: Path, fn: Callable[[], object]) -> Path:
+        if not artifact.exists():
+            shutil.rmtree(ctx.run_dir / "sandboxes" / step, ignore_errors=True)
+            fn()
+            run["steps"].append({"step": step, "ok": True, "finished_at": _now()})
+            _write(ctx, run)
+        return artifact
 
-    essence = do("distill", lambda: steps.distill(ctx))
-    paths = [do(f"design-{i}", lambda i=i: steps.design(ctx, essence, i)) for i in range(1, designs + 1)]
-    do("compare", lambda: steps.compare(ctx, essence, paths))
+    art = ctx.run_dir / "artifacts"
+    essence = do("distill", art / "essence.md", lambda: steps.distill(ctx))
+    designs = [
+        do(f"design-{i}", art / "designs" / f"design-{i}.md", lambda i=i: steps.design(ctx, essence, i))
+        for i in range(1, designs + 1)
+    ]
+    do("compare", art / "ideas.json", lambda: steps.compare(ctx, essence, designs))
     run["status"] = "done"
     _write(ctx, run)
     return run

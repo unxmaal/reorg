@@ -49,3 +49,18 @@ def test_happy_path(tmp_path, git_repo, fake_runner):
     assert run["head_sha"] == head
     assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare"]
     assert all(s["ok"] and "finished_at" in s for s in run["steps"])
+
+
+def test_resume_skips_existing(tmp_path, git_repo, fake_runner):
+    fill(fake_runner)
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    pipeline.run_all(ctx, designs=3)
+    fake_runner.calls.clear()
+    pipeline.run_all(ctx, designs=3)
+    assert fake_runner.calls == []
+    art = ctx.run_dir / "artifacts"
+    (art / "designs" / "design-2.md").unlink()
+    (art / "ideas.json").unlink()
+    pipeline.run_all(ctx, designs=3)
+    assert [c["name"] for c in fake_runner.calls] == ["design-2", "compare"]
+    assert read_run(ctx)["status"] == "done"
