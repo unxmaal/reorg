@@ -1,0 +1,51 @@
+import json
+import subprocess
+
+from reorg import paths, pipeline, steps
+
+IDEA = {
+    "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+}
+
+
+def gh_fail(cmd, **kwargs):
+    return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no repo")
+
+
+def make_ctx(tmp_path, repo, runner) -> steps.Ctx:
+    run_dir = paths.create_run(tmp_path / "home", "r1")
+    return steps.Ctx(
+        run_dir=run_dir, repo=repo, runner=runner, binary=("claude",),
+        base_env={"PATH": "/usr/bin"}, model="sonnet", notes=None, gh_run=gh_fail,
+    )
+
+
+def fill(runner, designs=3):
+    runner.files["distill"] = {"essence.md": "# essence\n"}
+    for i in range(1, designs + 1):
+        runner.files[f"design-{i}"] = {"design.md": f"# design {i}\n"}
+    runner.files["compare"] = {"ideas.json": json.dumps({"ideas": [IDEA]})}
+
+
+def read_run(ctx):
+    return json.loads((ctx.run_dir / "run.json").read_text())
+
+
+def test_happy_path(tmp_path, git_repo, fake_runner):
+    fill(fake_runner)
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    result = pipeline.run_all(ctx, designs=3)
+    art = ctx.run_dir / "artifacts"
+    assert (art / "essence.md").exists() and (art / "ideas.json").exists()
+    assert all((art / "designs" / f"design-{i}.md").exists() for i in (1, 2, 3))
+    assert [c["name"] for c in fake_runner.calls] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    run = read_run(ctx)
+    assert run["status"] == "done" and result["status"] == "done"
+    assert run["repo"] == str(git_repo) and run["designs"] == 3 and run["model"] == "sonnet"
+    head = subprocess.run(
+        ["git", "-C", str(git_repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert run["head_sha"] == head
+    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    assert all(s["ok"] and "finished_at" in s for s in run["steps"])

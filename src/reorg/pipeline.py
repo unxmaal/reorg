@@ -1,0 +1,42 @@
+import json
+import subprocess
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from reorg import steps
+from reorg.steps import Ctx
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def _write(ctx: Ctx, run: dict) -> None:
+    (ctx.run_dir / "run.json").write_text(json.dumps(run, indent=2))
+
+
+def _head_sha(repo: Path) -> str:
+    proc = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    return proc.stdout.strip()
+
+
+def run_all(ctx: Ctx, designs: int = 3) -> dict:
+    run = {
+        "repo": str(ctx.repo), "head_sha": _head_sha(ctx.repo), "designs": designs, "model": ctx.model,
+        "started_at": _now(), "status": "running", "steps": [],
+    }
+    _write(ctx, run)
+
+    def do(step: str, fn: Callable[[], object]):
+        result = fn()
+        run["steps"].append({"step": step, "ok": True, "finished_at": _now()})
+        _write(ctx, run)
+        return result
+
+    essence = do("distill", lambda: steps.distill(ctx))
+    paths = [do(f"design-{i}", lambda i=i: steps.design(ctx, essence, i)) for i in range(1, designs + 1)]
+    do("compare", lambda: steps.compare(ctx, essence, paths))
+    run["status"] = "done"
+    _write(ctx, run)
+    return run
