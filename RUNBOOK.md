@@ -32,12 +32,14 @@ the owner scores each idea (`known`, `novel_wrong`, `novel_adopt`). The adopt ra
 | 0.1 | none | Everything else waits on this |
 | 1.1 → 1.2 | 0.1 | Serial: `paths.py` |
 | 2.1 → 2.2 → 2.3 | 1.2 | Serial: `sandbox.py` |
+| 2.4 → 2.5 | 0.1 | Serial: `context.py`. Parallel with phases 1, 3 to 5 |
+| 2.6 | 2.2, 2.5 | `context.py` |
 | 3.1 → 3.2 → 3.3 → 3.4 → 3.5 | 2.3 | Serial: `agent.py` |
 | 4.1 → 4.2 → 4.3 | 0.1 | Serial: `schemas.py`. Parallel with phases 1 to 3 |
 | 5.1 | 0.1 | Parallel with phases 1 to 4 |
 | 5.2, 5.3 | 5.1 | Parallel with each other |
 | 5.4 | 5.1, 4.1 | Embeds the `IdeaList` shape |
-| 6.1 → 6.3 | 1.2, 3.5, 4.3, all of phase 5 | Serial: `steps.py` |
+| 6.1 → 6.3 | 1.2, 2.6, 3.5, 4.3, all of phase 5 | Serial: `steps.py` |
 | 7.1 → 7.3 | 6.3 | Serial: `pipeline.py` |
 | 8.1 → 8.5 | 7.3 | Serial: `cli.py` |
 | 9.1 | 8.1 | Live, small cost against the subscription |
@@ -45,7 +47,7 @@ the owner scores each idea (`known`, `novel_wrong`, `novel_adopt`). The adopt ra
 | 10.1 | 8.5 | |
 | 10.2 | 9.2 | |
 
-Widest point: after 0.1, three agents can run at once (paths→sandbox→agent, schemas, prompts).
+Widest point: after 0.1, four agents can run at once (paths→sandbox→agent, context, schemas, prompts).
 
 ## Fixed decisions (do not revisit)
 
@@ -57,7 +59,7 @@ Widest point: after 0.1, three agents can run at once (paths→sandbox→agent, 
 | Agent binary | `claude -p`, prompt on stdin, cwd = the step's sandbox dir |
 | Billing | Subscription only. `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from every agent's env so Claude Code cannot fall back to API billing. No `--bare` (it requires an API key) |
 | Isolated agent (design) | `--safe-mode` (no CLAUDE.md, hooks, MCP, skills, plugins, output styles; auth works normally), `--strict-mcp-config`, cwd = a sandbox holding only `essence.md` |
-| Informed agents (distill, compare) | Normal Claude Code with the user's settings, MCP and knowledge, `--add-dir <repo>`, `--permission-mode auto` |
+| Informed agents (distill, compare) | Normal Claude Code with the user's settings and MCP tools, `--add-dir <repo>`, `--permission-mode auto`. A fresh session carries none of the history a long-running session or the owner has, so each gets a context bundle in `in/context/`: git log, GitHub issues and PRs, and the owner's notes file if given |
 | Audit | Every sandbox keeps `MANIFEST.txt` (inputs the agent was given), `PROMPT.md`, `transcript.json`, `stderr.log` |
 | Run layout | `runs/<run_id>/run.json`, `sandboxes/<step>/`, `artifacts/` (`essence.md`, `designs/design-<i>.md`, `ideas.json`), `scores.jsonl` |
 
@@ -105,6 +107,22 @@ Files: `src/reorg/sandbox.py`, `tests/test_sandbox.py`
 Files: `src/reorg/sandbox.py`, `tests/test_sandbox.py`
 - `write_manifest(sb, extra: list[str] = ()) -> list[str]`: sorted posix relative paths of every file under `sb/in`, then one line per `extra` entry prefixed `add-dir: ` (used for the repo an informed agent can see). Written to `sb/MANIFEST.txt`, returned.
 - **Test**: two files plus `extra=["/r"]` gives the expected list and file contents.
+
+### 2.4 Git history
+Files: `src/reorg/context.py`, `tests/conftest.py`, `tests/test_context.py`
+- Add fixture `git_repo` to `tests/conftest.py`: `git init` in `tmp_path`, local `user.name`/`user.email`, 3 commits with distinct subjects.
+- `history(repo: Path, dest: Path, max_commits: int = 2000) -> int`: writes `git log --stat --date=short -n <max>` output to `dest`; returns the number of commits written.
+- **Test**: file holds all 3 subjects, returns 3; `max_commits=1` returns 1.
+
+### 2.5 GitHub issues and PRs
+Files: `src/reorg/context.py`, `tests/test_context.py`
+- `github(repo: Path, dest_dir: Path, run=subprocess.run) -> list[str]`: if `gh repo view` succeeds with cwd `repo`, write `issues.json` from `gh issue list --state all --limit 1000 --json number,title,body,state,comments,closedAt` and `prs.json` from `gh pr list --state all --limit 1000 --json number,title,body,state,mergedAt,comments`; return the names written. If `gh repo view` fails (no remote, not GitHub, gh missing), return `[]` without raising.
+- **Test** with a fake `run`: success writes both files with the fake's stdout; `repo view` failure returns `[]` and writes nothing; `FileNotFoundError` from `run` (gh missing) returns `[]`.
+
+### 2.6 Bundle
+Files: `src/reorg/context.py`, `tests/test_context.py`
+- `bundle(sb: Path, repo: Path, notes: Path | None = None, run=subprocess.run) -> list[str]`: writes `sb/in/context/history.txt` (2.4), the GitHub files (2.5) into `sb/in/context/`, and copies `notes` to `sb/in/context/notes.md` via `sandbox.add_file`. Returns sorted names written.
+- **Test**: with the `git_repo` fixture, a fake `run` whose `repo view` fails, and a notes file: returns `["history.txt", "notes.md"]` and both files exist.
 
 ---
 
@@ -183,13 +201,13 @@ Files: `src/reorg/prompts/__init__.py`, `src/reorg/prompts/_test.md`, `tests/tes
 Files: `src/reorg/prompts/distill.md`, `tests/test_prompt_distill.py`
 Variables: `$repo` (path). Output: `out/essence.md`.
 Must instruct:
-- Read the repo at `$repo`, including its git history, issues or docs if present, and anything you already know about it. Write what the project is for and why it exists, for a reader who will design it again from nothing.
+- Read the repo at `$repo` and everything in `in/context/` (git history, GitHub issues and PRs, the owner's notes, whichever exist). Use any knowledge tools you have to look the project up. Write what the project is for and why it exists, for a reader who will design it again from nothing.
 - Required headings, in order: `## Purpose`, `## People and what they are trying to do`, `## Values and priorities`, `## Tensions and trade-offs`, `## Non-goals`, `## Lessons, stated as needs`, `## Essential constraints`.
 - Lessons come from history (reverts, repeated fixes, abandoned paths), each phrased as a need ("X must stay true even when Y"), not as the fix that was applied.
 - Pure semantics. No feature list, no module or file names, no description of how the current system works. Architecture or technology appears only in `Essential constraints`, only where the need cannot be stated without it, each with a one-line justification. Expect that section to be short or empty.
 - Before finishing, reread the essence and rewrite any line that describes how the original is built rather than what is needed.
 - Target length 600 to 1500 words.
-- **Test**: rendered text contains `$repo`'s value, each of the seven headings, `out/essence.md`, `git history`, `justification`.
+- **Test**: rendered text contains `$repo`'s value, each of the seven headings, `out/essence.md`, `in/context/`, `justification`.
 
 ### 5.3 design.md
 Files: `src/reorg/prompts/design.md`, `tests/test_prompt_design.py`
@@ -202,28 +220,28 @@ Must instruct:
 
 ### 5.4 compare.md
 Files: `src/reorg/prompts/compare.md`, `tests/test_prompt_compare.py`
-Variables: `$repo`, `$designs` (count). Inputs: `$repo` (the original, with history), `in/essence.md`, `in/designs/design-1.md` .. `design-$designs.md`. Output: `out/ideas.json` matching `IdeaList` (embed an example with one idea).
+Variables: `$repo`, `$designs` (count). Inputs: `$repo` (the original), `in/context/` (history, issues, PRs, notes), `in/essence.md`, `in/designs/design-1.md` .. `design-$designs.md`. Output: `out/ideas.json` matching `IdeaList` (embed an example with one idea).
 Must instruct:
-- You know the original fully; use its code, history, and any knowledge you have about it. The designs were written blind from the essence.
+- Learn the original fully before comparing: its code, everything in `in/context/`, and any knowledge tools you have. Know why it is the way it is, not only what it is. The designs were written blind from the essence.
 - Find places where one or more designs do something materially different from the original that would serve the essence better: simpler structure, a concept the original lacks, a responsibility moved, a subsystem made unnecessary, baggage the original carries for historical reasons.
 - One idea per underlying idea: when several designs propose the same thing, it is one idea listing every design number in `designs`.
 - Each idea pairs what the original does (`original_does`) with what is proposed (`proposal`), says why it is better, gives adoption cost S/M/L and the risk, and cites evidence: paths in `$repo` and design headings.
 - Where the original is better, leave it out.
 - Rank best first, at most 30.
-- **Test**: contains `$repo`'s value, `in/essence.md`, `in/designs/`, `out/ideas.json`, `designs`, `evidence`, `at most 30` (case-insensitive).
+- **Test**: contains `$repo`'s value, `in/context/`, `in/essence.md`, `in/designs/`, `out/ideas.json`, `designs`, `evidence`, `at most 30` (case-insensitive).
 
 ---
 
 ## Phase 6: steps
 
-Each step function takes a `Ctx` dataclass created in 6.1: `run_dir: Path, repo: Path, runner, binary: tuple[str, ...], base_env, model: str`. Tests use a `FakeRunner` in `tests/conftest.py` (maps sandbox name to files to write into `cwd/out`, records calls, returns a completed-process-like object). Tests use a tiny fixture git repo built in `tmp_path`.
+Each step function takes a `Ctx` dataclass created in 6.1: `run_dir: Path, repo: Path, runner, binary: tuple[str, ...], base_env, model: str, notes: Path | None, gh_run` (`gh_run` is passed to `context.bundle` as `run`; tests give a fake whose `repo view` fails). Tests use a `FakeRunner` in `tests/conftest.py` (maps sandbox name to files to write into `cwd/out`, records calls, returns a completed-process-like object). Tests use a tiny fixture git repo built in `tmp_path`.
 
 Common shape: create sandbox, populate `in/`, render prompt, build `AgentSpec`, `agent.run`, raise `StepFailed(step, result)` if not ok, validate output where a schema exists, copy output to `artifacts/`, return the artifact path.
 
 ### 6.1 Ctx, StepFailed, distill
 Files: `src/reorg/steps.py`, `tests/conftest.py`, `tests/test_steps.py`
-- `distill(ctx) -> Path`: sandbox `distill`, `in/` empty; informed spec with `add_dirs=(ctx.repo,)`; prompt `distill` with `repo`; output `out/essence.md` -> `artifacts/essence.md`.
-- **Test**: the recorded spec is informed and has the repo in `add_dirs`; manifest lists `add-dir: <repo>`; artifact equals what the fake wrote; fake writing nothing raises `StepFailed`.
+- `distill(ctx) -> Path`: sandbox `distill`; `context.bundle(sb, ctx.repo, ctx.notes, ctx.gh_run)`; informed spec with `add_dirs=(ctx.repo,)`; prompt `distill` with `repo`; output `out/essence.md` -> `artifacts/essence.md`.
+- **Test**: the recorded spec is informed and has the repo in `add_dirs`; manifest lists `context/history.txt` and `add-dir: <repo>`; artifact equals what the fake wrote; fake writing nothing raises `StepFailed`.
 
 ### 6.2 design
 Files: `src/reorg/steps.py`, `tests/test_steps.py`
@@ -232,8 +250,8 @@ Files: `src/reorg/steps.py`, `tests/test_steps.py`
 
 ### 6.3 compare
 Files: `src/reorg/steps.py`, `tests/test_steps.py`
-- `compare(ctx, essence: Path, designs: list[Path]) -> IdeaList`: sandbox `compare`; `in/essence.md` and `in/designs/design-<i>.md`; informed spec with the repo; validated `IdeaList` -> `artifacts/ideas.json`. Additionally raise `SchemaError` if any idea names a design number outside `1..len(designs)`.
-- **Test**: manifest has essence and every design; invalid JSON raises `SchemaError`; an idea citing design 4 of 3 raises.
+- `compare(ctx, essence: Path, designs: list[Path]) -> IdeaList`: sandbox `compare`; `context.bundle(...)` as in 6.1; `in/essence.md` and `in/designs/design-<i>.md`; informed spec with the repo; validated `IdeaList` -> `artifacts/ideas.json`. Additionally raise `SchemaError` if any idea names a design number outside `1..len(designs)`.
+- **Test**: manifest has `context/history.txt`, essence and every design; invalid JSON raises `SchemaError`; an idea citing design 4 of 3 raises.
 
 ---
 
@@ -262,7 +280,7 @@ Entry point `reorg = "reorg.cli:main"` in `pyproject.toml`. `main(argv: list[str
 
 ### 8.1 reorg run
 Files: `src/reorg/cli.py`, `pyproject.toml`, `tests/test_cli.py`, `tests/fakes/fake_claude.py`
-- `reorg run <repo> [--designs N] [--model M] [--resume RUN_ID]`. Prints the run id first, the final status last. Exit 0 on done, 1 on failed.
+- `reorg run <repo> [--designs N] [--model M] [--notes FILE] [--resume RUN_ID]`. `--notes` is the owner's free-form context (what the project went through, what he suspects) for the distiller and comparer; record its path in run.json. Prints the run id first, the final status last. Exit 0 on done, 1 on failed.
 - Extend `fake_claude.py`: with no `fake_plan.json`, pick canned output by which `out/<file>` the prompt mentions (`essence.md`, `design.md`, or an `ideas.json` with one valid idea citing design 1).
 - **Test**: full run against the fixture repo with the fake: exit 0, run.json `done`, all artifacts present.
 
