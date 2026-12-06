@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -28,3 +29,10 @@ def build_argv(spec: AgentSpec, binary: list[str]) -> list[str]:
     for d in spec.add_dirs:
         argv += ["--add-dir", str(d)]
     return argv + ["-p", "--no-session-persistence", "--output-format", "json", "--model", spec.model]
+
+
+DROP_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX")
+
+
+def build_env(base: Mapping[str, str]) -> dict[str, str]:
+    return {k: v for k, v in base.items() if k not in DROP_ENV}

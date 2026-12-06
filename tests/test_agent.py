@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from reorg.agent import AgentSpec, build_argv
+from reorg.agent import AgentSpec, build_argv, build_env
 
 
 def test_valid_specs(tmp_path: Path):
@@ -39,3 +39,15 @@ def test_build_argv(tmp_path: Path):
     ]
     for bad in ("--bare", "--safe-mode", "--dangerously-skip-permissions"):
         assert bad not in argv
+
+
+def test_build_env():
+    base = {
+        "ANTHROPIC_API_KEY": "k",
+        "ANTHROPIC_AUTH_TOKEN": "t",
+        "CLAUDE_CODE_USE_BEDROCK": "1",
+        "CLAUDE_CODE_USE_VERTEX": "1",
+        "PATH": "/bin",
+        "HOME": "/h",
+    }
+    assert build_env(base) == {"PATH": "/bin", "HOME": "/h"}
