@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from reorg import steps
-from reorg.steps import Ctx
+from reorg.schemas import SchemaError
+from reorg.steps import Ctx, StepFailed
 
 
 def _now() -> str:
@@ -32,7 +33,12 @@ def run_all(ctx: Ctx, designs: int = 3) -> dict:
     def do(step: str, artifact: Path, fn: Callable[[], object]) -> Path:
         if not artifact.exists():
             shutil.rmtree(ctx.run_dir / "sandboxes" / step, ignore_errors=True)
-            fn()
+            try:
+                fn()
+            except (StepFailed, SchemaError) as e:
+                run.update(status="failed", failed_step=step, error=str(e))
+                _write(ctx, run)
+                raise
             run["steps"].append({"step": step, "ok": True, "finished_at": _now()})
             _write(ctx, run)
         return artifact

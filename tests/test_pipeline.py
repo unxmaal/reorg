@@ -1,7 +1,10 @@
 import json
 import subprocess
 
+import pytest
+
 from reorg import paths, pipeline, steps
+from reorg.schemas import SchemaError
 
 IDEA = {
     "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
@@ -64,3 +67,25 @@ def test_resume_skips_existing(tmp_path, git_repo, fake_runner):
     pipeline.run_all(ctx, designs=3)
     assert [c["name"] for c in fake_runner.calls] == ["design-2", "compare"]
     assert read_run(ctx)["status"] == "done"
+
+
+def test_failure_recorded(tmp_path, git_repo, fake_runner):
+    fill(fake_runner)
+    del fake_runner.files["design-2"]
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    with pytest.raises(steps.StepFailed):
+        pipeline.run_all(ctx, designs=3)
+    run = read_run(ctx)
+    assert run["status"] == "failed" and run["failed_step"] == "design-2"
+    assert "design-2" in run["error"]
+    assert (ctx.run_dir / "artifacts" / "designs" / "design-1.md").exists()
+
+
+def test_schema_failure_recorded(tmp_path, git_repo, fake_runner):
+    fill(fake_runner)
+    fake_runner.files["compare"] = {"ideas.json": "not json"}
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    with pytest.raises(SchemaError):
+        pipeline.run_all(ctx, designs=3)
+    run = read_run(ctx)
+    assert run["status"] == "failed" and run["failed_step"] == "compare"
