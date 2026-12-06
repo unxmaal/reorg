@@ -6,6 +6,9 @@ dependencies = [
     "pydantic>=2.14.4",
 ]
 
+[project.scripts]
+reorg = "reorg.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

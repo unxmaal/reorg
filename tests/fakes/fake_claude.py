@@ -3,10 +3,21 @@ import os
 import sys
 from pathlib import Path
 
-sys.stdin.read()
+IDEA = {
+    "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+}
+CANNED = {
+    "out/essence.md": "# essence\n",
+    "out/design.md": "# design\n",
+    "out/ideas.json": json.dumps({"ideas": [IDEA]}),
+}
+
+prompt = sys.stdin.read()
 plan_path = Path("fake_plan.json")
 plan = json.loads(plan_path.read_text()) if plan_path.exists() else {}
-for name, content in plan.get("files", {}).items():
+files = plan["files"] if "files" in plan else {k: v for k, v in CANNED.items() if k in prompt}
+for name, content in files.items():
     p = Path(name)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content)

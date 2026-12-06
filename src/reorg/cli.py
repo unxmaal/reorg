@@ -1,0 +1,62 @@
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from reorg import paths, pipeline
+from reorg.schemas import SchemaError
+from reorg.steps import Ctx, StepFailed
+
+gh_run = subprocess.run
+
+
+def _run(args: argparse.Namespace) -> int:
+    home = paths.reorg_home()
+    if args.resume:
+        run_id = args.resume
+        run_dir = home / "runs" / run_id
+        if not run_dir.is_dir():
+            print(f"no such run: {run_id}", file=sys.stderr)
+            return 2
+        prior = json.loads((run_dir / "run.json").read_text()) if (run_dir / "run.json").exists() else {}
+        designs = args.designs or prior.get("designs", 3)
+    else:
+        run_id = paths.new_run_id()
+        run_dir = paths.create_run(home, run_id)
+        designs = args.designs or 3
+    print(run_id, flush=True)
+    ctx = Ctx(
+        run_dir=run_dir, repo=Path(args.repo).resolve(), runner=subprocess.run, binary=_binary(),
+        base_env=os.environ, model=args.model, notes=Path(args.notes) if args.notes else None, gh_run=gh_run,
+    )
+    status = "failed"
+    try:
+        status = pipeline.run_all(ctx, designs=designs)["status"]
+    except (StepFailed, SchemaError) as e:
+        print(f"error: {e}", file=sys.stderr)
+    run_json = run_dir / "run.json"
+    run = json.loads(run_json.read_text())
+    run["notes"] = str(args.notes) if args.notes else None
+    run_json.write_text(json.dumps(run, indent=2))
+    print(status)
+    return 0 if status == "done" else 1
+
+
+def _binary() -> tuple[str, ...]:
+    return tuple(os.environ.get("REORG_AGENT_BIN", "").split()) or ("claude",)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="reorg")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("run")
+    p.add_argument("repo")
+    p.add_argument("--designs", type=int)
+    p.add_argument("--model", default="opus")
+    p.add_argument("--notes")
+    p.add_argument("--resume")
+    p.set_defaults(fn=_run)
+    args = parser.parse_args(argv)
+    return args.fn(args)
