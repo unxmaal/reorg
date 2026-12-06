@@ -49,3 +49,16 @@ def test_github_repo_view_failure(tmp_path: Path) -> None:
 def test_github_gh_missing(tmp_path: Path) -> None:
     run, _ = _fake_run(missing=True)
     assert github(tmp_path, tmp_path / "ctx", run=run) == []
+
+
+def test_bundle_writes_history_and_notes(git_repo: Path, tmp_path: Path) -> None:
+    from reorg import sandbox
+    from reorg.context import bundle
+
+    sb = sandbox.create(tmp_path, "distill")
+    notes = tmp_path / "mynotes.txt"
+    notes.write_text("my notes")
+    run, _ = _fake_run(fail_view=True)
+    assert bundle(sb, git_repo, notes, run=run) == ["history.txt", "notes.md"]
+    assert (sb / "in/context/history.txt").exists()
+    assert (sb / "in/context/notes.md").read_text() == "my notes"

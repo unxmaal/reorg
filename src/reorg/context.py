@@ -1,6 +1,8 @@
 import subprocess
 from pathlib import Path
 
+from reorg import sandbox
+
 
 def history(repo: Path, dest: Path, max_commits: int = 2000) -> int:
     """Write `git log --stat` for repo to dest and return the commit count."""
@@ -42,3 +44,14 @@ def github(repo: Path, dest_dir: Path, run=subprocess.run) -> list[str]:
     for name, text in outputs.items():
         (dest_dir / name).write_text(text)
     return list(outputs)
+
+
+def bundle(sb: Path, repo: Path, notes: Path | None = None, run=subprocess.run) -> list[str]:
+    """Write the context bundle into sb/in/context and return sorted names written."""
+    ctx = sb / "in" / "context"
+    history(repo, ctx / "history.txt")
+    names = ["history.txt", *github(repo, ctx, run=run)]
+    if notes is not None:
+        sandbox.add_file(sb, notes, "context/notes.md")
+        names.append("notes.md")
+    return sorted(names)
