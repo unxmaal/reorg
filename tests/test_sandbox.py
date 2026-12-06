@@ -1,6 +1,6 @@
 import pytest
 
-from reorg.sandbox import create
+from reorg.sandbox import add_file, create
 
 
 def test_create_makes_empty_in_out(tmp_path):
@@ -21,3 +21,21 @@ def test_create_replace_gives_empty_sandbox(tmp_path):
     (sb / "in" / "x").write_text("x")
     sb = create(tmp_path, "design", replace=True)
     assert list((sb / "in").iterdir()) == []
+
+
+def test_add_file_copies_content(tmp_path):
+    sb = create(tmp_path, "design")
+    src = tmp_path / "a.txt"
+    src.write_text("hello")
+    dest = add_file(sb, src, "sub/a.txt")
+    assert dest == sb / "in" / "sub" / "a.txt"
+    assert dest.read_text() == "hello"
+
+
+@pytest.mark.parametrize("bad", ["../out/x", "/etc/x"])
+def test_add_file_outside_in_raises(tmp_path, bad):
+    sb = create(tmp_path, "design")
+    src = tmp_path / "a.txt"
+    src.write_text("hello")
+    with pytest.raises(ValueError):
+        add_file(sb, src, bad)
