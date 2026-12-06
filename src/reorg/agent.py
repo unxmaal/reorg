@@ -21,3 +21,10 @@ class AgentSpec:
         for d in self.add_dirs:
             if not Path(d).is_dir():
                 raise ValueError(f"add_dir is not a directory: {d}")
+
+
+def build_argv(spec: AgentSpec, binary: list[str]) -> list[str]:
+    argv = [*binary, "--permission-mode", "auto"]
+    for d in spec.add_dirs:
+        argv += ["--add-dir", str(d)]
+    return argv + ["-p", "--no-session-persistence", "--output-format", "json", "--model", spec.model]

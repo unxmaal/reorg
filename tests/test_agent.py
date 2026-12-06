@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from reorg.agent import AgentSpec
+from reorg.agent import AgentSpec, build_argv
 
 
 def test_valid_specs(tmp_path: Path):
@@ -20,3 +20,22 @@ def test_invalid_outputs(outs):
 def test_invalid_add_dir(tmp_path: Path):
     with pytest.raises(ValueError):
         AgentSpec("a", "p", ("x.md",), add_dirs=(tmp_path / "nope",))
+
+
+TAIL = ["-p", "--no-session-persistence", "--output-format", "json", "--model", "opus"]
+
+
+def test_build_argv(tmp_path: Path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    assert build_argv(AgentSpec("a", "p", ("x",)), ["claude"]) == [
+        "claude", "--permission-mode", "auto", *TAIL,
+    ]
+    argv = build_argv(AgentSpec("a", "p", ("x",), add_dirs=(a, b)), ["claude"])
+    assert argv == [
+        "claude", "--permission-mode", "auto",
+        "--add-dir", str(a), "--add-dir", str(b), *TAIL,
+    ]
+    for bad in ("--bare", "--safe-mode", "--dangerously-skip-permissions"):
+        assert bad not in argv
