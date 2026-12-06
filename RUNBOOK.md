@@ -11,7 +11,7 @@ The output is `ideas.json`, ranked best first. Ideas that several designs reache
 ## How to work this runbook
 
 - One step per subagent. Steps are listed in an order that always works serially, but agents may run in parallel on steps that do not block each other. A step may start once every step in its **Needs** column below is committed. Two steps that touch the same file never run at the same time.
-- Parallel agents each work in their own git worktree (`isolation: "worktree"`), rebase onto `main` before committing, and fast-forward `main`. A rebase conflict means two agents broke the same-file rule: stop and report.
+- Parallel agents each work in their own git worktree (`isolation: "worktree"`), rebase onto `main` before committing, and commit on their worktree branch. They cannot touch the main checkout (the sandbox refuses it), so the coordinator lands each branch on `main` (cherry-pick), runs `make check`, and removes the worktree. A rebase conflict means two agents broke the same-file rule: stop and report.
 - Each step lists the files it may touch. Touch nothing else.
 - Red/green, every step that has a **Test**:
   1. Write the test exactly as described.
