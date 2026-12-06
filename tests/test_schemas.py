@@ -1,7 +1,9 @@
+import json
+
 import pytest
 from pydantic import ValidationError
 
-from reorg.schemas import Idea, IdeaList
+from reorg.schemas import Idea, IdeaList, SchemaError, load
 
 
 def mk(**kw):
@@ -47,3 +49,23 @@ def test_empty_designs_fails():
 def test_empty_evidence_fails():
     with pytest.raises(ValidationError):
         Idea(**mk(evidence=[]))
+
+
+def test_load_good(tmp_path):
+    p = tmp_path / "i.json"
+    p.write_text(json.dumps({"ideas": [mk()]}))
+    assert load(p, IdeaList).ideas[0].id == "idea-one"
+
+
+def test_load_bad_json(tmp_path):
+    p = tmp_path / "i.json"
+    p.write_text("{nope")
+    with pytest.raises(SchemaError, match=str(p)):
+        load(p, IdeaList)
+
+
+def test_load_schema_invalid(tmp_path):
+    p = tmp_path / "i.json"
+    p.write_text(json.dumps({"ideas": [mk(id="BAD")]}))
+    with pytest.raises(SchemaError, match=str(p)):
+        load(p, IdeaList)

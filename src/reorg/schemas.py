@@ -1,6 +1,8 @@
+import json
+from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
 class Idea(BaseModel):
@@ -32,3 +34,15 @@ class IdeaList(BaseModel):
         if len(set(ids)) != len(ids):
             raise ValueError("idea ids must be unique")
         return v
+
+
+class SchemaError(Exception):
+    pass
+
+
+def load[T: BaseModel](path: Path, model: type[T]) -> T:
+    try:
+        return model.model_validate_json(Path(path).read_text())
+    except (ValidationError, json.JSONDecodeError, OSError) as e:
+        first = e.errors()[0] if isinstance(e, ValidationError) else e
+        raise SchemaError(f"{path}: {first}") from e
