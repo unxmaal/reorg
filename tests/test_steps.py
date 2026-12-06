@@ -40,3 +40,15 @@ def test_distill_nothing_written(tmp_path, git_repo, fake_runner):
     ctx = make_ctx(tmp_path, git_repo, fake_runner)
     with pytest.raises(steps.StepFailed):
         steps.distill(ctx)
+
+
+def test_design(tmp_path, git_repo, fake_runner):
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    essence = ctx.run_dir / "artifacts" / "essence.md"
+    essence.write_text("# essence\n")
+    fake_runner.files["design-2"] = {"design.md": "# design\n"}
+    out = steps.design(ctx, essence, 2)
+    assert out == ctx.run_dir / "artifacts" / "designs" / "design-2.md"
+    assert out.read_text() == "# design\n"
+    assert manifest(ctx, "design-2") == ["essence.md"]
+    assert "--add-dir" not in fake_runner.calls[0]["argv"]
