@@ -1,6 +1,8 @@
 import re
 from datetime import UTC, datetime
 
+import pytest
+
 from reorg import paths
 
 
@@ -29,3 +31,12 @@ def test_run_id_format_unique_and_sorted(monkeypatch):
     Clock.now_val = datetime(2026, 1, 1, 0, 1, 0, tzinfo=UTC)
     second = paths.new_run_id()
     assert first < second
+
+
+def test_create_run_makes_dirs_and_rejects_duplicate(tmp_path):
+    run = paths.create_run(tmp_path, "r1")
+    assert run == tmp_path / "runs" / "r1"
+    for sub in ("sandboxes", "artifacts", "artifacts/designs"):
+        assert (run / sub).is_dir()
+    with pytest.raises(FileExistsError):
+        paths.create_run(tmp_path, "r1")
