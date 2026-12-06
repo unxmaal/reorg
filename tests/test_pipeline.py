@@ -89,3 +89,18 @@ def test_schema_failure_recorded(tmp_path, git_repo, fake_runner):
         pipeline.run_all(ctx, designs=3)
     run = read_run(ctx)
     assert run["status"] == "failed" and run["failed_step"] == "compare"
+
+
+def test_resume_keeps_run_history(tmp_path, git_repo, fake_runner):
+    fill(fake_runner)
+    del fake_runner.files["design-2"]
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    with pytest.raises(steps.StepFailed):
+        pipeline.run_all(ctx, designs=3)
+    first = read_run(ctx)
+    fake_runner.files["design-2"] = {"design.md": "# design 2\n"}
+    pipeline.run_all(ctx, designs=3)
+    run = read_run(ctx)
+    assert run["started_at"] == first["started_at"]
+    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    assert run["status"] == "done" and "failed_step" not in run and "error" not in run

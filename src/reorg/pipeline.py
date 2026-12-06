@@ -24,10 +24,14 @@ def _head_sha(repo: Path) -> str:
 
 
 def run_all(ctx: Ctx, designs: int = 3) -> dict:
-    run = {
+    path = ctx.run_dir / "run.json"
+    run = json.loads(path.read_text()) if path.exists() else {
         "repo": str(ctx.repo), "head_sha": _head_sha(ctx.repo), "designs": designs, "model": ctx.model,
-        "started_at": _now(), "status": "running", "steps": [],
+        "started_at": _now(), "steps": [],
     }
+    run.pop("failed_step", None)
+    run.pop("error", None)
+    run["status"] = "running"
     _write(ctx, run)
 
     def do(step: str, artifact: Path, fn: Callable[[], object]) -> Path:
