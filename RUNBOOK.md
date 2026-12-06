@@ -43,7 +43,7 @@ The output is `ideas.json`, ranked best first. Ideas that several designs reache
 | 7.1 → 7.3 | 6.3 | Serial: `pipeline.py` |
 | 8.1 → 8.3 | 7.3 | Serial: `cli.py` |
 | 9.1 | 8.1 | Live, small cost against the subscription |
-| 9.2 → 9.3 | 9.1, 8.3 | the owner runs or approves |
+| 9.2 | 9.1, 8.3 | the owner runs or approves |
 | 10.1 | 8.3 | |
 | 10.2 | 9.2 | |
 
@@ -115,7 +115,7 @@ Files: `src/reorg/context.py`, `tests/conftest.py`, `tests/test_context.py`
 
 ### 2.5 GitHub issues and PRs
 Files: `src/reorg/context.py`, `tests/test_context.py`
-- `github(repo: Path, dest_dir: Path, run=subprocess.run) -> list[str]`: if `gh repo view` succeeds with cwd `repo`, write `issues.json` from `gh issue list --state all --limit 1000 --json number,title,body,state,comments,closedAt` and `prs.json` from `gh pr list --state all --limit 1000 --json number,title,body,state,mergedAt,comments`; return the names written. If `gh repo view` fails (no remote, not GitHub, gh missing), return `[]` without raising.
+- `github(repo: Path, dest_dir: Path, run=subprocess.run) -> list[str]`: if `gh repo view` succeeds with cwd `repo`, write `issues.json` from `gh issue list --state all --limit 10000 --json number,title,body,state,comments,closedAt` and `prs.json` from `gh pr list --state all --limit 10000 --json number,title,body,state,mergedAt,comments`; return the names written. If `gh repo view` fails (no remote, not GitHub, gh missing), return `[]` without raising.
 - **Test** with a fake `run`: success writes both files with the fake's stdout; `repo view` failure returns `[]` and writes nothing; `FileNotFoundError` from `run` (gh missing) returns `[]`.
 
 ### 2.6 Bundle
@@ -297,13 +297,10 @@ Files: `tests/live/test_billing.py`
 - Run with `ANTHROPIC_API_KEY=invalid` in `base_env`. `build_env` strips it, so the call authenticates with the subscription and succeeds.
 - Red: first call `runner` directly with the unstripped env and confirm it fails auth (proves an API key would otherwise take over). Record that line in the step report. Then green through `agent.run`.
 
-### 9.2 Pilot run on mcm-engine
-- `uv run reorg run ~/projects/mcm-engine --designs 3`.
+### 9.2 Pilot run on SoHoT
+- `uv run reorg run ~/projects/github/unxmaal/sohot --designs 3`.
 - the owner reads `essence.md`: does it carry the soul of the project? Then `reorg ideas --full`.
 - Store the result (best ideas, what the essence missed) with `add_knowledge`.
-
-### 9.3 Real target
-- the owner picks an old, large, evolved repo. Same commands. This run tests the hypothesis; the pilot only tests the tool.
 
 ---
 
