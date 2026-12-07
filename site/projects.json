@@ -1,0 +1,56 @@
+[
+  {
+    "name": "SoHoT",
+    "url": "https://github.com/unxmaal/SoHoT",
+    "date": "2026-12-07",
+    "verdict": "migrate",
+    "headline": "Three designers, working blind, all split SoHoT into a serving half that never experiments and a lab that never serves, joined by one thing: a frozen roster the lab swaps in atomically when a challenger wins.",
+    "before": {
+      "caption": "Serving and measuring take different paths to the models, many parts write the same mutable store, and the facts about each lane live in several copies.",
+      "nodes": [
+        {"id": "callers", "label": "Agents and callers", "x": 0, "y": 0},
+        {"id": "mcp", "label": "Per-verb tools", "x": 1, "y": 0},
+        {"id": "gateway", "label": "Gateway", "x": 2, "y": 0},
+        {"id": "engines", "label": "Local engines", "x": 3, "y": 0},
+        {"id": "watchdog", "label": "Watchdog loop", "x": 0, "y": 1},
+        {"id": "queue", "label": "Work queue", "x": 1, "y": 1},
+        {"id": "evals", "label": "Eval runners", "x": 2, "y": 1},
+        {"id": "store", "label": "Shared mutable store", "x": 1, "y": 2, "kind": "store"},
+        {"id": "posters", "label": "Many posters", "x": 0, "y": 2},
+        {"id": "lanes", "label": "Lane facts, several copies", "x": 2, "y": 2}
+      ],
+      "edges": [
+        {"from": "callers", "to": "mcp"},
+        {"from": "mcp", "to": "gateway"},
+        {"from": "gateway", "to": "engines"},
+        {"from": "watchdog", "to": "queue"},
+        {"from": "queue", "to": "evals"},
+        {"from": "evals", "to": "engines", "label": "own path"},
+        {"from": "queue", "to": "store", "both": true},
+        {"from": "evals", "to": "store", "label": "rewrites rows"},
+        {"from": "watchdog", "to": "posters"},
+        {"from": "lanes", "to": "evals"},
+        {"from": "lanes", "to": "gateway"}
+      ]
+    },
+    "after": {
+      "caption": "The server answers from a frozen roster and never experiments. The lab measures through the same engines, appends every result to a ledger, and changes serving only by swapping in a new roster.",
+      "nodes": [
+        {"id": "callers", "label": "Agents and callers", "x": 0, "y": 0},
+        {"id": "server", "label": "Server", "x": 1, "y": 0},
+        {"id": "engines", "label": "Local engines", "x": 2, "y": 0},
+        {"id": "roster", "label": "Frozen roster", "x": 1, "y": 1, "kind": "store"},
+        {"id": "lab", "label": "Lab", "x": 2, "y": 1},
+        {"id": "ledger", "label": "Append-only ledger", "x": 2, "y": 2, "kind": "store"}
+      ],
+      "edges": [
+        {"from": "callers", "to": "server"},
+        {"from": "server", "to": "engines"},
+        {"from": "roster", "to": "server", "label": "reads"},
+        {"from": "lab", "to": "engines", "label": "same path"},
+        {"from": "lab", "to": "roster", "label": "atomic swap"},
+        {"from": "lab", "to": "ledger", "label": "appends"}
+      ]
+    }
+  }
+]
