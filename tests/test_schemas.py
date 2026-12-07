@@ -20,6 +20,7 @@ def mk(**kw):
         "adoption_cost": "S",
         "risk": "r",
         "evidence": ["e"],
+        "related": [],
     }
     d.update(kw)
     return d
@@ -84,3 +85,22 @@ def test_architecture_verdict_values():
         IdeaList(architecture={**ARCH, "verdict": "maybe"}, ideas=[mk()])
     for v in ("rebuild", "migrate", "keep"):
         assert IdeaList(architecture={**ARCH, "verdict": v}, ideas=[]).architecture.verdict == v
+
+
+
+
+def test_relation_kinds():
+    from reorg.schemas import Relation
+    for k in ("duplicates", "extends", "conflicts"):
+        Relation(ref="#1", kind=k, note="n")
+    with pytest.raises(ValidationError):
+        Relation(ref="#1", kind="likes", note="n")
+
+
+def test_idea_without_related_is_rejected():
+    from reorg.schemas import Idea
+    data = {"id": "abc", "title": "t", "designs": [1], "original_does": "a", "proposal": "b",
+                "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"]}
+    with pytest.raises(ValidationError):
+        Idea(**data)
+    Idea(**data, related=[{"ref": "DECISION #12", "kind": "conflicts", "note": "n"}])

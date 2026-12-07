@@ -11,6 +11,10 @@ You are comparing an existing project against fresh designs for it. Your job is 
 
 Learn the original fully before you compare anything. Read its code at `$repo` and everything in `in/context/`. Use any knowledge tools you have to look the project up. Work out its overall shape: how it is divided into parts, where its state lives and who may change it, how the parts talk to each other, what runs where, and what the central organizing idea is. Then work out why it has that shape: which parts were planned and which accreted through history, reverts and workarounds.
 
+Describe the original as it is on the current code at `$repo`, not as history describes it. History, issues and notes tell you why things are the way they are, but they go stale: a store that moved, a schedule that changed, a count that grew. Check every fact you will state about the original today against the current code and config. Where history and the current code disagree, the current code wins.
+
+Find the work already in flight. Read the open issues in `in/context/issues.json`, and look up the owner decisions recorded in any knowledge tools you have. You will need both in step 4.
+
 ## Step 2: read each design's architecture
 
 Read `in/essence.md`, then every design. For each design, state its overall shape in the same terms: division into parts, where state lives, how parts talk, the central organizing idea.
@@ -39,6 +43,8 @@ Look for:
 
 Test each candidate against what you learned in step 1. If the original is shaped that way for a good reason you can name, drop the candidate.
 
+Check each candidate against the open issues and owner decisions you found. If an open issue already proposes it, keep the idea only if the designs add something, and record the issue under `related` as `"duplicates"` or `"extends"`. If it would reverse an owner decision, record the decision as `"conflicts"` and say in `risk` why the designs' evidence might justify revisiting it; if it does not, drop the idea. Check each candidate against the essence's essential constraints, including resource limits: an idea that needs memory, hardware or time the original does not have is dropped.
+
 ## Step 5: write the result
 
 Write `out/ideas.json`. The owner will read it on a phone, so write every text field in plain language: what the system does and why it matters, as you would explain it to someone who knows the project but is not looking at the code. Put file paths, line numbers, function names, ports and constants only in `evidence`, never in the other fields. Keep each text field to three sentences or fewer, except `architecture.original` and each `shape`, which may take five.
@@ -55,6 +61,7 @@ Follow these rules:
 - `adoption_cost`: `S`, `M` or `L`, for the work of changing the original.
 - `risk`: what could go wrong, or what the original's structure protects.
 - `evidence`: at least one entry per idea, and the only place for code references. Cite paths in `$repo` and the design headings that support the idea, for example `src/app/queue.py` or `design-2.md: Components and responsibilities`.
+- `related`: every open issue or owner decision the idea duplicates, extends or conflicts with, each as `{"ref": "#123", "kind": "duplicates", "note": "..."}` with kind `"duplicates"`, `"extends"` or `"conflicts"`. Use an empty list only when you checked and found none.
 - `id`: lowercase letters, digits and hyphens, 3 to 60 characters, unique.
 - `designs`: unique integers from 1 to $designs.
 - Rank best first: the biggest improvement to the overall shape comes first.
@@ -83,10 +90,11 @@ The file holds one JSON object and nothing else. Example:
       "why_better": "Most requests finish in milliseconds, so the queue adds delay and a failure mode the essence never asks for.",
       "adoption_cost": "M",
       "risk": "History shows an outage when the slow path ran inline, so that path must stay isolated.",
-      "evidence": ["src/app/queue.py", "design-1.md: Components and responsibilities", "design-2.md: Key flows"]
+      "evidence": ["src/app/queue.py", "design-1.md: Components and responsibilities", "design-2.md: Key flows"],
+      "related": [{"ref": "#41", "kind": "extends", "note": "Issue 41 already moves the export path to its own worker; this goes further and drops the queue for everything else."}]
     }
   ]
 }
 ```
 
-Before you finish, reread `out/ideas.json` and check that it is valid JSON, that every field is present, that every idea would change the diagram of the system, and that every idea cites evidence you actually looked at.
+Before you finish, reread `out/ideas.json` and check that it is valid JSON, that every field is present, that every idea would change the diagram of the system, that every statement about the original today holds on the current code, and that every idea cites evidence you actually looked at.

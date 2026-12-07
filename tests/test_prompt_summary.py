@@ -12,3 +12,8 @@ def test_summary_leads_with_architecture():
     text = render("summary", project="sohot")
     for s in ("architecture", "rebuild", "migrate", "keep"):
         assert s in text, s
+
+
+def test_summary_names_overlaps():
+    text = render("summary", project="p")
+    assert "already planned" in text

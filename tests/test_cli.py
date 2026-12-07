@@ -37,7 +37,7 @@ def test_run_end_to_end(tmp_path, git_repo, monkeypatch, capsys):
 
 IDEA = {
     "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
-    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"], "related": [],
 }
 
 
