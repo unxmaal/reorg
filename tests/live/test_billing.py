@@ -21,7 +21,7 @@ def test_api_key_would_take_over(tmp_path):
     sb = sandbox.create(paths.create_run(tmp_path, "r"), "raw")
     env = {**os.environ, "ANTHROPIC_API_KEY": "sk-ant-invalid"}
     proc = subprocess.run(
-        agent.build_argv(_spec(), ["claude"]), cwd=sb, env=env, input=PROMPT,
+        agent.build_argv(_spec(), ["claude"]), check=False, cwd=sb, env=env, input=PROMPT,
         capture_output=True, text=True, timeout=300,
     )
     assert proc.returncode != 0 or "invalid" in (proc.stdout + proc.stderr).lower()
