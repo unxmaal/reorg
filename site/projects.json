@@ -258,5 +258,277 @@
         "cost": "small"
       }
     ]
+  },
+  {
+    "name": "mcm-engine",
+    "url": "https://github.com/unxmaal/mcm-engine",
+    "date": "2026-12-07",
+    "verdict": "migrate",
+    "headline": "Three designers, working blind, all rebuilt mcm-engine around one add-only change log, with every table, index and file rebuilt from it and one check deciding what to push or refuse. mcm-engine is already half-way through unifying its tables and has live clients to keep, so the verdict is to migrate in stages and keep the defenses it paid for.",
+    "before": {
+      "caption": "Tools edit records in place across four older tables per kind plus a newer shared table that every change is written to twice. Storage, counters, search and sessions are four swappable parts, and hook scripts keep their own state and their own list of refused commands.",
+      "nodes": [
+        {
+          "id": "agents",
+          "label": "Agents",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "mcp",
+          "label": "MCP tool handlers",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "id": "hooks",
+          "label": "Hook scripts",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "id": "backends",
+          "label": "Four swappable parts",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "id": "side",
+          "label": "Side history tables",
+          "x": 2,
+          "y": 1,
+          "kind": "store"
+        },
+        {
+          "id": "cli",
+          "label": "CLI and admin",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "id": "files",
+          "label": "Rule files",
+          "x": 0,
+          "y": 2,
+          "kind": "store"
+        },
+        {
+          "id": "tables",
+          "label": "Four per-kind tables",
+          "x": 1,
+          "y": 2,
+          "kind": "store"
+        },
+        {
+          "id": "entries",
+          "label": "Shared entries table",
+          "x": 2,
+          "y": 2,
+          "kind": "store"
+        }
+      ],
+      "edges": [
+        {
+          "from": "agents",
+          "to": "mcp"
+        },
+        {
+          "from": "agents",
+          "to": "hooks",
+          "label": "own deny list"
+        },
+        {
+          "from": "mcp",
+          "to": "backends"
+        },
+        {
+          "from": "backends",
+          "to": "side",
+          "label": "history"
+        },
+        {
+          "from": "backends",
+          "to": "tables",
+          "label": "edit in place"
+        },
+        {
+          "from": "backends",
+          "to": "entries",
+          "label": "written twice"
+        },
+        {
+          "from": "files",
+          "to": "tables",
+          "label": "either way",
+          "both": true
+        },
+        {
+          "from": "cli",
+          "to": "entries",
+          "label": "its own way"
+        }
+      ]
+    },
+    "after": {
+      "caption": "Every entry point only translates into one core layer. The core appends to a change log, and tables, search, exact triggers and files are all rebuilt from it. One check decides what to push or refuse, and one record holds sessions.",
+      "nodes": [
+        {
+          "id": "agents",
+          "label": "Agents and people",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "doors",
+          "label": "Thin entry points",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "id": "core",
+          "label": "One core layer",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "id": "check",
+          "label": "One push and refuse check",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "id": "sessions",
+          "label": "One session record",
+          "x": 1,
+          "y": 1,
+          "kind": "store"
+        },
+        {
+          "id": "ledger",
+          "label": "Add-only change log",
+          "x": 2,
+          "y": 1,
+          "kind": "store"
+        },
+        {
+          "id": "triggers",
+          "label": "Exact triggers",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "id": "views",
+          "label": "Rebuilt tables and search",
+          "x": 1,
+          "y": 2,
+          "kind": "store"
+        },
+        {
+          "id": "files",
+          "label": "Files in the same format",
+          "x": 2,
+          "y": 2,
+          "kind": "store"
+        }
+      ],
+      "edges": [
+        {
+          "from": "agents",
+          "to": "doors"
+        },
+        {
+          "from": "doors",
+          "to": "core"
+        },
+        {
+          "from": "core",
+          "to": "check"
+        },
+        {
+          "from": "core",
+          "to": "sessions",
+          "both": true
+        },
+        {
+          "from": "core",
+          "to": "ledger",
+          "label": "appends"
+        },
+        {
+          "from": "ledger",
+          "to": "triggers",
+          "label": "rebuilds"
+        },
+        {
+          "from": "triggers",
+          "to": "check"
+        },
+        {
+          "from": "ledger",
+          "to": "views",
+          "label": "rebuilds"
+        },
+        {
+          "from": "ledger",
+          "to": "files",
+          "label": "same format",
+          "both": true
+        }
+      ]
+    },
+    "changes": [
+      {
+        "text": "Make an add-only change log the only thing written, and rebuild everything else from it.",
+        "cost": "large"
+      },
+      {
+        "text": "Collapse the four swappable parts into one store, with read counts no longer affecting ranking.",
+        "cost": "large"
+      },
+      {
+        "text": "Give every kind of knowledge a full-history file, record which side is in charge, and never retire anything because a file is missing.",
+        "cost": "medium"
+      },
+      {
+        "text": "Open only the declared store, with plugins writing through the core.",
+        "cost": "medium"
+      },
+      {
+        "text": "Let one server-side check decide what to push or refuse, with hooks only forwarding.",
+        "cost": "medium"
+      },
+      {
+        "text": "Push lessons from exact triggers instead of search words.",
+        "cost": "medium"
+      },
+      {
+        "text": "Let the engine split words so every search backend gives the same answer.",
+        "cost": "medium"
+      },
+      {
+        "text": "Store refused commands as entries that only people switch on or off.",
+        "cost": "small"
+      },
+      {
+        "text": "Gather weights into one versioned set, changed only with a replay report.",
+        "cost": "small"
+      },
+      {
+        "text": "Keep one server-held session record keyed by the client session and its parents.",
+        "cost": "medium"
+      },
+      {
+        "text": "Make handoffs checkpoint entries on a task's trail.",
+        "cost": "medium"
+      },
+      {
+        "text": "Put the rules in one core layer that every entry point calls.",
+        "cost": "medium"
+      },
+      {
+        "text": "Offer six to nine broad tools alongside the existing 47.",
+        "cost": "medium"
+      }
+    ]
   }
 ]
