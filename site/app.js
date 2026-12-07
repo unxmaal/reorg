@@ -1,7 +1,7 @@
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 document.getElementById("tagline").textContent =
-  `It's ${DAYS[new Date().getDay()]}, so let's REORG!`;
+  `It's ${DAYS[new Date().getDay()]}, let's REORG!`;
 
 const SVG = "http://www.w3.org/2000/svg";
 const FILLS = ["#5ea398", "#e5996a", "#f3b630", "#3d8fd1", "#e8719f"];

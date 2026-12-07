@@ -40,7 +40,7 @@ def test_every_diagram_edge_joins_two_of_its_nodes():
 
 def test_tagline_names_the_day():
     js = (SITE / "app.js").read_text()
-    assert "so let's REORG!" in js
+    assert "let's REORG!" in js
     for day in ("Sunday", "Monday", "Saturday"):
         assert day in js
     assert 'id="tagline"' in (SITE / "index.html").read_text()
