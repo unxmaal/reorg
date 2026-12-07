@@ -264,7 +264,7 @@
     "url": "https://github.com/unxmaal/mcm-engine",
     "date": "2026-12-07",
     "verdict": "migrate",
-    "headline": "Three designers, working blind, all rebuilt mcm-engine around one add-only change log, with every table, index and file rebuilt from it and one check deciding what to push or refuse. mcm-engine is already half-way through unifying its tables and has live clients to keep, so the verdict is to migrate in stages and keep the defenses it paid for.",
+    "headline": "Three designers, working blind, all rebuilt mcm-engine around one history that every kind of knowledge is added to, one session identity shared by hooks and tools, and lessons pushed by triggers stored with the entries. Most of that extends work already open on mcm-engine, so the verdict is to migrate in stages and keep the client contract and the lessons it paid for.",
     "before": {
       "caption": "Tools edit records in place across four older tables per kind plus a newer shared table that every change is written to twice. Storage, counters, search and sessions are four swappable parts, and hook scripts keep their own state and their own list of refused commands.",
       "nodes": [
@@ -478,56 +478,48 @@
     },
     "changes": [
       {
-        "text": "Make an add-only change log the only thing written, and rebuild everything else from it.",
+        "text": "Record every change to every entry in one history, and rebuild state, trust, search and files from it.",
         "cost": "large"
       },
       {
-        "text": "Collapse the four swappable parts into one store, with read counts no longer affecting ranking.",
-        "cost": "large"
-      },
-      {
-        "text": "Give every kind of knowledge a full-history file, record which side is in charge, and never retire anything because a file is missing.",
+        "text": "Let every kind of entry take outcome reports and show the same trust.",
         "cost": "medium"
       },
       {
-        "text": "Open only the declared store, with plugins writing through the core.",
+        "text": "Make handoffs and snapshots expiring entries tied to the session.",
         "cost": "medium"
       },
       {
-        "text": "Let one server-side check decide what to push or refuse, with hooks only forwarding.",
+        "text": "Keep one stored session record with links to its parent, carried by hooks and tools.",
         "cost": "medium"
       },
       {
-        "text": "Push lessons from exact triggers instead of search words.",
+        "text": "Let one server-side check decide what to push, with hooks only passing events to it.",
         "cost": "medium"
       },
       {
-        "text": "Let the engine split words so every search backend gives the same answer.",
+        "text": "Store exact triggers on each entry and match actions against them.",
         "cost": "medium"
       },
       {
-        "text": "Store refused commands as entries that only people switch on or off.",
+        "text": "Write every entry of every kind to one file format that includes its history.",
+        "cost": "medium"
+      },
+      {
+        "text": "Make the store one choice, SQLite or Postgres, with search inside it.",
+        "cost": "medium"
+      },
+      {
+        "text": "Send the admin site, command line and plugins through the engine, and open only the real store.",
         "cost": "small"
       },
       {
-        "text": "Gather weights into one versioned set, changed only with a replay report.",
+        "text": "Keep refusals as entries that agents can suggest but only people switch on.",
         "cost": "small"
       },
       {
-        "text": "Keep one server-held session record keyed by the client session and its parents.",
-        "cost": "medium"
-      },
-      {
-        "text": "Make handoffs checkpoint entries on a task's trail.",
-        "cost": "medium"
-      },
-      {
-        "text": "Put the rules in one core layer that every entry point calls.",
-        "cost": "medium"
-      },
-      {
-        "text": "Offer six to nine broad tools alongside the existing 47.",
-        "cost": "medium"
+        "text": "Keep every weight in one versioned tuning file tied to a test-run report.",
+        "cost": "small"
       }
     ]
   }
