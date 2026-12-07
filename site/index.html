@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reorg: what would your project look like if you built it today?</title>
+<meta name="description" content="reorg distills a software project to its purpose, has fresh agents redesign it from that alone, and compares their architecture with yours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Righteous&family=Josefin+Sans:wght@400;600;700&family=Shrikhand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="star" viewBox="-50 -50 100 100">
+      <g stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <line x1="0" y1="-44" x2="0" y2="44"/><line x1="-44" y1="0" x2="44" y2="0"/>
+        <line x1="-28" y1="-28" x2="28" y2="28"/><line x1="-28" y1="28" x2="28" y2="-28"/>
+      </g>
+      <g fill="currentColor"><circle r="6"/><circle cx="0" cy="-44" r="5"/><circle cx="0" cy="44" r="5"/>
+        <circle cx="-44" cy="0" r="5"/><circle cx="44" cy="0" r="5"/><circle cx="-28" cy="-28" r="4"/>
+        <circle cx="28" cy="28" r="4"/><circle cx="-28" cy="28" r="4"/><circle cx="28" cy="-28" r="4"/></g>
+    </symbol>
+    <symbol id="spark" viewBox="-50 -50 100 100">
+      <path fill="currentColor" d="M0-48 L7-7 L48 0 L7 7 L0 48 L-7 7 L-48 0 L-7-7 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="hero">
+  <svg class="orbit" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+    <ellipse cx="500" cy="210" rx="480" ry="190"/>
+    <ellipse cx="505" cy="205" rx="455" ry="175" transform="rotate(-3 500 210)"/>
+  </svg>
+  <svg class="deco star-a"><use href="#star"/></svg>
+  <svg class="deco star-b"><use href="#star"/></svg>
+  <svg class="deco spark-a"><use href="#spark"/></svg>
+
+  <p class="banner" id="tagline">It's REORG day!</p>
+  <h1 class="tiles" aria-label="reorg">
+    <span>R</span><span>E</span><span>O</span><span>R</span><span>G</span>
+  </h1>
+  <p class="lede">What would your project look like if someone built it today, knowing what it is for and nothing about how it got that way?</p>
+</header>
+
+<main>
+  <section class="pitch">
+    <div class="kidney">
+      <h2>Every old project is shaped by its history</h2>
+      <p>Features land where there was room. Rewrites stop halfway. Workarounds outlive the problems they solved. Each change made sense on its day, and together they leave a structure nobody would draw from scratch. The people closest to the project see it least, because they remember why every piece is there.</p>
+      <p>reorg writes down what your project is for, hands that to fresh designers who have never seen your code, and compares the architecture they come back with to yours. When several of them reach the same shape on their own, that shape is worth a look.</p>
+    </div>
+  </section>
+
+  <section class="steps">
+    <h2 class="sign">How a reorg goes</h2>
+    <ol>
+      <li><span class="num">1</span><h3>Distill</h3><p>Read the code, the history and the issues. Write down the purpose, the people, the values and the hard lessons. No implementation.</p></li>
+      <li><span class="num">2</span><h3>Redesign</h3><p>Several designers work from the purpose alone. Each weighs at least two overall shapes and picks one.</p></li>
+      <li><span class="num">3</span><h3>Compare</h3><p>An agent who knows your project in full puts the shapes side by side and checks each against the lessons you already paid for.</p></li>
+      <li><span class="num">4</span><h3>Verdict</h3><p>Rebuild, migrate in stages, or keep the shape you have, with the structural changes ranked biggest first.</p></li>
+    </ol>
+  </section>
+
+  <section class="register">
+    <h2 class="sign">The Reorg Register</h2>
+    <p class="register-lede">Projects that have been through a reorg. Left: the shape today. Right: the shape the designers chose.</p>
+    <div id="projects"><p class="loading">Warming up the tubes...</p></div>
+  </section>
+
+  <section class="try">
+    <h2 class="sign">Take it for a spin</h2>
+    <p>You need <a href="https://claude.com/claude-code">Claude Code</a> on a subscription, <a href="https://docs.astral.sh/uv/">uv</a> and git. A run on a large project takes about half an hour.</p>
+<pre><code>git clone https://github.com/unxmaal/reorg
+cd reorg
+uv sync
+uv run reorg run ~/code/yourproject</code></pre>
+    <p>reorg only reads your repository and posts nothing. The <a href="https://github.com/unxmaal/reorg#readme">README</a> has the rest.</p>
+  </section>
+</main>
+
+<footer>
+  <svg class="deco foot-star"><use href="#star"/></svg>
+  <p><a href="https://github.com/unxmaal/reorg">github.com/unxmaal/reorg</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
