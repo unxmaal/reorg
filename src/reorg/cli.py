@@ -72,6 +72,38 @@ def _ideas(args: argparse.Namespace) -> int:
     return 0
 
 
+def _designs_phrase(nums: list[int], total: int) -> str:
+    names = [str(n) for n in nums]
+    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    word = "design" if len(names) == 1 else "designs"
+    return f"Proposed by {word} {joined} of {total}"
+
+
+def _report(args: argparse.Namespace) -> int:
+    run_dir = paths.reorg_home() / "runs" / args.run_id
+    try:
+        ideas = schemas.load(run_dir / "artifacts" / "ideas.json", IdeaList).ideas
+    except SchemaError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    run = json.loads((run_dir / "run.json").read_text())
+    total = run["designs"]
+    out = [f"# reorg: {Path(run['repo']).name}", "",
+           f"Run {args.run_id}, {len(ideas)} ideas from {total} designs, best first.", ""]
+    for n, i in enumerate(ideas, start=1):
+        out += [f"## {n}. {i.title}", "",
+                f"Cost {i.adoption_cost}. {_designs_phrase(i.designs, total)}.", "",
+                f"**Today:** {i.original_does}", "",
+                f"**Instead:** {i.proposal}", "",
+                f"**Why it is better:** {i.why_better}", "",
+                f"**Risk:** {i.risk}", "",
+                "**Evidence:**", "", *[f"- {e}" for e in i.evidence], ""]
+    path = run_dir / "artifacts" / "report.md"
+    path.write_text("\n".join(out))
+    print(path)
+    return 0
+
+
 def _binary() -> tuple[str, ...]:
     return tuple(os.environ.get("REORG_AGENT_BIN", "").split()) or ("claude",)
 
@@ -91,5 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_id")
     p.add_argument("--full", action="store_true")
     p.set_defaults(fn=_ideas)
+    p = sub.add_parser("report")
+    p.add_argument("run_id")
+    p.set_defaults(fn=_report)
     args = parser.parse_args(argv)
     return args.fn(args)

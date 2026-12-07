@@ -91,3 +91,22 @@ def test_runs_lists_newest_first(tmp_path, monkeypatch, capsys):
         "20260202T000000Z-bbbbbb  failed  new  designs=2  ideas=0",
         "20260101T000000Z-aaaaaa  done  old  designs=3  ideas=1",
     ]
+
+
+def test_report_writes_readable_markdown(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    monkeypatch.setenv("REORG_HOME", str(home))
+    ideas = three_ideas()
+    ideas[0]["original_does"] = "x" * 2000
+    make_run(home, "r1", "/x/old", "done", 3, ideas)
+    assert cli.main(["report", "r1"]) == 0
+    path = home / "runs" / "r1" / "artifacts" / "report.md"
+    assert capsys.readouterr().out.strip() == str(path)
+    text = path.read_text()
+    assert text.startswith("# reorg: old\n")
+    assert "## 1. Alpha" in text and "## 2. Beta" in text and "## 3. Gamma" in text
+    assert "Proposed by designs 1 and 3 of 3" in text
+    assert "**Today:** " + "x" * 2000 in text
+    for label in ("**Instead:**", "**Why it is better:**", "**Risk:**", "**Evidence:**"):
+        assert label in text
+    assert "- e" in text
