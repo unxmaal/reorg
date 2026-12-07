@@ -4,53 +4,259 @@
     "url": "https://github.com/unxmaal/SoHoT",
     "date": "2026-12-07",
     "verdict": "migrate",
-    "headline": "Three designers, working blind, all split SoHoT into a serving half that never experiments and a lab that never serves, joined by one thing: a frozen roster the lab swaps in atomically when a challenger wins.",
+    "headline": "Three designers, working blind, all split SoHoT into a frozen server and a lab that can reach serving only by handing it a new, rehearsed roster. SoHoT is already reaching for that shape, so the verdict is to migrate in stages, starting with the serving split, and keep the evidence machinery it paid for.",
     "before": {
-      "caption": "Serving and measuring take different paths to the models, many parts write the same mutable store, and the facts about each lane live in several copies.",
+      "caption": "One program runs everything on each machine. A database shared by several machines is both the record of what was learned and the message bus. Serving config is merged from five sources at restart, and about fifteen gates keep experiments off the graphics card.",
       "nodes": [
-        {"id": "callers", "label": "Agents and callers", "x": 0, "y": 0},
-        {"id": "mcp", "label": "Per-verb tools", "x": 1, "y": 0},
-        {"id": "gateway", "label": "Gateway", "x": 2, "y": 0},
-        {"id": "engines", "label": "Local engines", "x": 3, "y": 0},
-        {"id": "watchdog", "label": "Watchdog loop", "x": 0, "y": 1},
-        {"id": "queue", "label": "Work queue", "x": 1, "y": 1},
-        {"id": "evals", "label": "Eval runners", "x": 2, "y": 1},
-        {"id": "store", "label": "Shared mutable store", "x": 1, "y": 2, "kind": "store"},
-        {"id": "posters", "label": "Many posters", "x": 0, "y": 2},
-        {"id": "lanes", "label": "Lane facts, several copies", "x": 2, "y": 2}
+        {
+          "id": "callers",
+          "label": "Agents and callers",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "mcp",
+          "label": "MCP server",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "id": "gateway",
+          "label": "Gateway",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "id": "engines",
+          "label": "Local engines",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "id": "services",
+          "label": "Twenty services and jobs",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "id": "lab",
+          "label": "Experiment jobs",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "id": "config",
+          "label": "Five config sources",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "id": "machines",
+          "label": "Other machines",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "id": "db",
+          "label": "Shared database",
+          "x": 1,
+          "y": 2,
+          "kind": "store"
+        },
+        {
+          "id": "gates",
+          "label": "Fifteen gates",
+          "x": 2,
+          "y": 2
+        }
       ],
       "edges": [
-        {"from": "callers", "to": "mcp"},
-        {"from": "mcp", "to": "gateway"},
-        {"from": "gateway", "to": "engines"},
-        {"from": "watchdog", "to": "queue"},
-        {"from": "queue", "to": "evals"},
-        {"from": "evals", "to": "engines", "label": "own path"},
-        {"from": "queue", "to": "store", "both": true},
-        {"from": "evals", "to": "store", "label": "rewrites rows"},
-        {"from": "watchdog", "to": "posters"},
-        {"from": "lanes", "to": "evals"},
-        {"from": "lanes", "to": "gateway"}
+        {
+          "from": "callers",
+          "to": "mcp"
+        },
+        {
+          "from": "mcp",
+          "to": "gateway",
+          "label": "via the CLI"
+        },
+        {
+          "from": "gateway",
+          "to": "engines"
+        },
+        {
+          "from": "config",
+          "to": "gateway",
+          "label": "merged"
+        },
+        {
+          "from": "lab",
+          "to": "gateway",
+          "label": "same gateway"
+        },
+        {
+          "from": "services",
+          "to": "db",
+          "both": true
+        },
+        {
+          "from": "lab",
+          "to": "db",
+          "both": true
+        },
+        {
+          "from": "machines",
+          "to": "db",
+          "label": "shared",
+          "both": true
+        },
+        {
+          "from": "gates",
+          "to": "lab"
+        }
       ]
     },
     "after": {
-      "caption": "The server answers from a frozen roster and never experiments. The lab measures through the same engines, appends every result to a ledger, and changes serving only by swapping in a new roster.",
+      "caption": "The server reads one rehearsed roster and nothing else, and lends the lab a lease it can take back. The lab appends evidence to a ledger, a promoter derives the next roster from it and swaps it in, and machines share only read-only exports.",
       "nodes": [
-        {"id": "callers", "label": "Agents and callers", "x": 0, "y": 0},
-        {"id": "server", "label": "Server", "x": 1, "y": 0},
-        {"id": "engines", "label": "Local engines", "x": 2, "y": 0},
-        {"id": "roster", "label": "Frozen roster", "x": 1, "y": 1, "kind": "store"},
-        {"id": "lab", "label": "Lab", "x": 2, "y": 1},
-        {"id": "ledger", "label": "Append-only ledger", "x": 2, "y": 2, "kind": "store"}
+        {
+          "id": "callers",
+          "label": "Agents and callers",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "server",
+          "label": "Frozen server",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "id": "engines",
+          "label": "Local engines",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "id": "roster",
+          "label": "Rehearsed roster",
+          "x": 1,
+          "y": 1,
+          "kind": "store"
+        },
+        {
+          "id": "lab",
+          "label": "Lab",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "id": "promoter",
+          "label": "Promoter",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "id": "ledger",
+          "label": "Append-only ledger",
+          "x": 2,
+          "y": 2,
+          "kind": "store"
+        },
+        {
+          "id": "machines",
+          "label": "Other machines",
+          "x": 3,
+          "y": 2
+        }
       ],
       "edges": [
-        {"from": "callers", "to": "server"},
-        {"from": "server", "to": "engines"},
-        {"from": "roster", "to": "server", "label": "reads"},
-        {"from": "lab", "to": "engines", "label": "same path"},
-        {"from": "lab", "to": "roster", "label": "atomic swap"},
-        {"from": "lab", "to": "ledger", "label": "appends"}
+        {
+          "from": "callers",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "engines"
+        },
+        {
+          "from": "roster",
+          "to": "server",
+          "label": "only input"
+        },
+        {
+          "from": "server",
+          "to": "lab",
+          "label": "lease"
+        },
+        {
+          "from": "lab",
+          "to": "engines",
+          "label": "same executor"
+        },
+        {
+          "from": "lab",
+          "to": "ledger",
+          "label": "appends"
+        },
+        {
+          "from": "ledger",
+          "to": "promoter",
+          "label": "derives"
+        },
+        {
+          "from": "promoter",
+          "to": "roster",
+          "label": "rehearse, swap"
+        },
+        {
+          "from": "ledger",
+          "to": "machines",
+          "label": "exports"
+        }
       ]
-    }
+    },
+    "changes": [
+      {
+        "text": "Make serving a separate, frozen program that experiments cannot reach.",
+        "cost": "large"
+      },
+      {
+        "text": "One rehearsed, versioned roster is the only thing serving reads.",
+        "cost": "medium"
+      },
+      {
+        "text": "Make a fingerprinted recipe the unit of choice, run by one executor for testing and serving.",
+        "cost": "large"
+      },
+      {
+        "text": "Replace the fifteen 'may experiments run now' gates with one lease the server grants and revokes.",
+        "cost": "medium"
+      },
+      {
+        "text": "Make every machine self-contained, sharing knowledge only through exports.",
+        "cost": "large"
+      },
+      {
+        "text": "Split the shared database into stores that each have one writer.",
+        "cost": "medium"
+      },
+      {
+        "text": "Keep evidence as an append-only log and derive current winners from it.",
+        "cost": "large"
+      },
+      {
+        "text": "Ship serving code only after a run of clean rehearsal nights.",
+        "cost": "medium"
+      },
+      {
+        "text": "Check every served answer and fall back to a proven second choice.",
+        "cost": "medium"
+      },
+      {
+        "text": "Build 'serve before improve' into the lab's queue.",
+        "cost": "small"
+      }
+    ]
   }
 ]
