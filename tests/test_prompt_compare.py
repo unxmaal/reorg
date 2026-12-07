@@ -28,3 +28,9 @@ def test_embedded_example_validates():
     assert m
     data = IdeaList.model_validate(json.loads(m.group(1)))
     assert len(data.ideas) == 1
+
+
+def test_demands_plain_language():
+    text = render("compare", repo="/r", designs=3)
+    assert "plain language" in text
+    assert "only in `evidence`" in text

@@ -29,7 +29,9 @@ Test each candidate against what you learned in step 1. If the original does it 
 
 ## Step 4: write the ideas
 
-Write `out/ideas.json`. Follow these rules:
+Write `out/ideas.json`. The owner will read it on a phone, so write every text field in plain language: what the system does and why it matters, as you would explain it to someone who knows the project but is not looking at the code. Put file paths, line numbers, function names, ports and constants only in `evidence`, never in the other fields. Keep each text field to three sentences or fewer.
+
+Follow these rules:
 
 - One idea per underlying idea. When several designs propose the same thing, write one idea and list every design number in `designs`. Convergence is the strongest signal, so do not split it or drop it.
 - `original_does`: what the original does today, specifically.
@@ -37,7 +39,7 @@ Write `out/ideas.json`. Follow these rules:
 - `why_better`: why the proposal serves the essence better.
 - `adoption_cost`: `S`, `M` or `L`, for the work of changing the original.
 - `risk`: what could go wrong or what the original's approach protects.
-- `evidence`: at least one entry per idea. Cite paths in `$repo` and the design headings that support the idea, for example `src/app/queue.py` or `design-2.md: Key flows`.
+- `evidence`: at least one entry per idea, and the only place for code references. Cite paths in `$repo` and the design headings that support the idea, for example `src/app/queue.py` or `design-2.md: Key flows`.
 - `id`: lowercase letters, digits and hyphens, 3 to 60 characters, unique.
 - `designs`: unique integers from 1 to $designs.
 - Rank best first: strong evidence, several designs agreeing, high value and low cost come first.
@@ -52,7 +54,7 @@ The file holds one JSON object with an `ideas` list, and nothing else. Example w
       "id": "drop-job-queue",
       "title": "Replace the job queue with direct calls",
       "designs": [1, 3],
-      "original_does": "Routes every request through a persistent job queue handled by a worker process (src/app/queue.py).",
+      "original_does": "Routes every request through a persistent job queue handled by a separate worker process.",
       "proposal": "Call the handler directly and keep the queue only for the one slow path that needs it.",
       "why_better": "Most requests finish in milliseconds, so the queue adds latency and a failure mode for no need in the essence.",
       "adoption_cost": "M",
