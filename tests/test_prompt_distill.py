@@ -25,3 +25,8 @@ def test_distill_prompt_demands():
 def test_purpose_is_outcomes_not_process():
     text = render("distill", repo="/r")
     assert "outcomes, not the process" in text
+
+
+def test_constraints_carry_measured_limits():
+    text = render("distill", repo="/r")
+    assert "measured resource limits" in text

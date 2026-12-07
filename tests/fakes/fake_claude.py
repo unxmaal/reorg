@@ -8,7 +8,7 @@ ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "k
 
 IDEA = {
     "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
-    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"], "related": [],
 }
 CANNED = {
     "out/essence.md": "# essence\n",

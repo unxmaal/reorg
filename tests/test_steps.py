@@ -49,7 +49,7 @@ def test_distill_nothing_written(tmp_path, git_repo, fake_runner):
 
 IDEA = {
     "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
-    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
+    "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"], "related": [],
 }
 
 

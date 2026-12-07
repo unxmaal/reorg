@@ -12,13 +12,13 @@ Write `out/summary.md` in exactly this shape:
 
 4. A bold line **Verdict:** followed by the verdict in plain words (rebuild it, migrate it in stages, or keep its shape) and the reason in one or two sentences.
 
-5. A bold line **The architectural changes, biggest first:** followed by one bullet per idea: a single plain sentence saying how the structure is today and what it should become, then the cost in italics in brackets: *(small)*, *(medium)* or *(large)*, mapped from S, M and L. If there are more than six ideas, group them under short bold theme headings instead of one list.
+5. A bold line **The architectural changes, biggest first:** followed by one bullet per idea: a single plain sentence saying how the structure is today and what it should become, then, if the idea's `related` list names an open issue it duplicates or extends, a few words such as "already planned in #123", or if it conflicts with an owner decision, "goes against an earlier decision", then the cost in italics in brackets: *(small)*, *(medium)* or *(large)*, mapped from S, M and L. If there are more than six ideas, group them under short bold theme headings instead of one list.
 
 6. End with exactly this line on its own: Should I file these as issues on $project?
 
 Rules:
 - Plain language, as if explaining to the owner over coffee. The owner knows the project but is not looking at the code.
-- No file paths, line numbers, function names, class names, constants, ports or other code identifiers. No jargon a reader would have to look up.
+- Issue numbers are allowed. No file paths, line numbers, function names, class names, constants, ports or other code identifiers. No jargon a reader would have to look up.
 - Every idea in `in/ideas.json` appears exactly once. Merge none, drop none.
 - No other headings, no preamble, no closing remarks besides the final question.
 - Write only `out/summary.md`.

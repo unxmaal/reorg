@@ -5,6 +5,12 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
+class Relation(BaseModel):
+    ref: str
+    kind: Literal["duplicates", "extends", "conflicts"]
+    note: str
+
+
 class Idea(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9-]{3,60}$")
     title: str
@@ -15,6 +21,7 @@ class Idea(BaseModel):
     adoption_cost: Literal["S", "M", "L"]
     risk: str
     evidence: list[str] = Field(min_length=1)
+    related: list[Relation]
 
     @field_validator("designs")
     @classmethod

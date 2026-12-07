@@ -40,3 +40,9 @@ def test_macro_first():
     text = render("compare", repo="/r", designs=3)
     for s in ('"rebuild"', '"migrate"', '"keep"', "fix inside one part", "Lessons, stated as needs"):
         assert s in text, s
+
+
+def test_grounds_today_in_current_code():
+    text = render("compare", repo="/r", designs=3)
+    for s in ("current code wins", "open issues", "owner decisions", '"duplicates"', '"conflicts"'):
+        assert s in text, s

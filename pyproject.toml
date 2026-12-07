@@ -18,6 +18,7 @@ packages = ["src/reorg"]
 
 [tool.pytest.ini_options]
 markers = ["live: calls the real claude binary"]
+testpaths = ["tests"]
 
 [dependency-groups]
 dev = [

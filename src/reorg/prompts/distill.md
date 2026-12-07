@@ -26,7 +26,7 @@ Mine the history for reverts, repeated fixes, abandoned paths, and issues that c
 
 Write only meaning. Do not include a feature list. Do not name modules, files, functions, or classes. Do not describe how the current system works. Do not narrate its history except where a lesson needs it.
 
-Architecture or technology may appear only under `## Essential constraints`, and only where the need cannot be stated without it. Give each one a one-line justification saying why the need cannot be stated without it. Expect this section to be short or empty. An empty section is a good result.
+Architecture or technology may appear only under `## Essential constraints`, and only where the need cannot be stated without it. Give each one a one-line justification saying why the need cannot be stated without it. Also record here the measured resource limits a design must live within, with their numbers: memory, disk, hardware, time windows, budgets. Take them from measurements in the code, config, history or knowledge tools, not from guesses. A designer who does not know the limits will spend headroom that does not exist. Apart from these limits, expect this section to be short.
 
 ## Before you finish
 

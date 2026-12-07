@@ -1,3 +1,3 @@
 .PHONY: check
 check:
-	uv run ruff check src tests && uv run pytest -q -m "not live"
+	uv run ruff check src tests && uv run pytest -q -m "not live" tests
