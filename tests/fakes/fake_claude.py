@@ -11,6 +11,7 @@ CANNED = {
     "out/essence.md": "# essence\n",
     "out/design.md": "# design\n",
     "out/ideas.json": json.dumps({"ideas": [IDEA]}),
+    "out/summary.md": "The run found one thing.\n\nShould I file these as issues on repo?\n",
 }
 
 prompt = sys.stdin.read()

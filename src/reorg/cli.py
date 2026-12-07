@@ -40,6 +40,9 @@ def _run(args: argparse.Namespace) -> int:
     run = json.loads(run_json.read_text())
     run["notes"] = str(args.notes) if args.notes else None
     run_json.write_text(json.dumps(run, indent=2))
+    summary = run_dir / "artifacts" / "summary.md"
+    if summary.exists():
+        print(summary.read_text().rstrip())
     print(status)
     return 0 if status == "done" else 1
 
@@ -104,6 +107,15 @@ def _report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _summary(args: argparse.Namespace) -> int:
+    path = paths.reorg_home() / "runs" / args.run_id / "artifacts" / "summary.md"
+    if not path.exists():
+        print(f"no summary for run {args.run_id}", file=sys.stderr)
+        return 1
+    print(path.read_text(), end="")
+    return 0
+
+
 def _binary() -> tuple[str, ...]:
     return tuple(os.environ.get("REORG_AGENT_BIN", "").split()) or ("claude",)
 
@@ -123,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_id")
     p.add_argument("--full", action="store_true")
     p.set_defaults(fn=_ideas)
+    p = sub.add_parser("summary")
+    p.add_argument("run_id")
+    p.set_defaults(fn=_summary)
     p = sub.add_parser("report")
     p.add_argument("run_id")
     p.set_defaults(fn=_report)

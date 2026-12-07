@@ -29,6 +29,7 @@ def fill(runner, designs=3):
     for i in range(1, designs + 1):
         runner.files[f"design-{i}"] = {"design.md": f"# design {i}\n"}
     runner.files["compare"] = {"ideas.json": json.dumps({"ideas": [IDEA]})}
+    runner.files["summary"] = {"summary.md": "plain\n"}
 
 
 def read_run(ctx):
@@ -42,7 +43,7 @@ def test_happy_path(tmp_path, git_repo, fake_runner):
     art = ctx.run_dir / "artifacts"
     assert (art / "essence.md").exists() and (art / "ideas.json").exists()
     assert all((art / "designs" / f"design-{i}.md").exists() for i in (1, 2, 3))
-    assert [c["name"] for c in fake_runner.calls] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    assert [c["name"] for c in fake_runner.calls] == ["distill", "design-1", "design-2", "design-3", "compare", "summary"]
     run = read_run(ctx)
     assert run["status"] == "done" and result["status"] == "done"
     assert run["repo"] == str(git_repo) and run["designs"] == 3 and run["model"] == "sonnet"
@@ -50,7 +51,7 @@ def test_happy_path(tmp_path, git_repo, fake_runner):
         ["git", "-C", str(git_repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     assert run["head_sha"] == head
-    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare", "summary"]
     assert all(s["ok"] and "finished_at" in s for s in run["steps"])
 
 
@@ -64,8 +65,9 @@ def test_resume_skips_existing(tmp_path, git_repo, fake_runner):
     art = ctx.run_dir / "artifacts"
     (art / "designs" / "design-2.md").unlink()
     (art / "ideas.json").unlink()
+    (art / "summary.md").unlink()
     pipeline.run_all(ctx, designs=3)
-    assert [c["name"] for c in fake_runner.calls] == ["design-2", "compare"]
+    assert [c["name"] for c in fake_runner.calls] == ["design-2", "compare", "summary"]
     assert read_run(ctx)["status"] == "done"
 
 
@@ -102,5 +104,5 @@ def test_resume_keeps_run_history(tmp_path, git_repo, fake_runner):
     pipeline.run_all(ctx, designs=3)
     run = read_run(ctx)
     assert run["started_at"] == first["started_at"]
-    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare"]
+    assert [s["step"] for s in run["steps"]] == ["distill", "design-1", "design-2", "design-3", "compare", "summary"]
     assert run["status"] == "done" and "failed_step" not in run and "error" not in run

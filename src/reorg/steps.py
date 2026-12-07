@@ -73,3 +73,10 @@ def compare(ctx: Ctx, essence: Path, designs: list[Path]) -> IdeaList:
             raise SchemaError(f"idea {idea.id} cites design {bad[0]} of {len(designs)}")
     _publish(out, ctx.run_dir / "artifacts" / "ideas.json")
     return ideas
+
+
+def summarize(ctx: Ctx, ideas: Path) -> Path:
+    sb = sandbox.create(ctx.run_dir, "summary")
+    sandbox.add_file(sb, ideas, "ideas.json")
+    out = _run_agent(ctx, "summary", sb, prompts.render("summary", project=ctx.repo.name), "summary.md")
+    return _publish(out, ctx.run_dir / "artifacts" / "summary.md")

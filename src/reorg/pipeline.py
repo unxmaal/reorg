@@ -53,7 +53,8 @@ def run_all(ctx: Ctx, designs: int = 3) -> dict:
         do(f"design-{i}", art / "designs" / f"design-{i}.md", lambda i=i: steps.design(ctx, essence, i))
         for i in range(1, designs + 1)
     ]
-    do("compare", art / "ideas.json", lambda: steps.compare(ctx, essence, designs))
+    ideas = do("compare", art / "ideas.json", lambda: steps.compare(ctx, essence, designs))
+    do("summary", art / "summary.md", lambda: steps.summarize(ctx, ideas))
     run["status"] = "done"
     _write(ctx, run)
     return run

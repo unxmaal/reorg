@@ -23,6 +23,7 @@ def test_run_end_to_end(tmp_path, git_repo, monkeypatch, capsys):
     lines = capsys.readouterr().out.strip().splitlines()
     run_id = lines[0]
     assert lines[-1] == "done"
+    assert "Should I file these as issues on repo?" in lines
     run_dir = tmp_path / "home" / "runs" / run_id
     run = json.loads((run_dir / "run.json").read_text())
     assert run["status"] == "done" and run["notes"] == str(notes)
@@ -110,3 +111,12 @@ def test_report_writes_readable_markdown(tmp_path, monkeypatch, capsys):
     for label in ("**Instead:**", "**Why it is better:**", "**Risk:**", "**Evidence:**"):
         assert label in text
     assert "- e" in text
+
+
+def test_summary_prints_it(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "home"
+    monkeypatch.setenv("REORG_HOME", str(home))
+    d = make_run(home, "r1", "/x/old", "done", 3, three_ideas())
+    (d / "artifacts" / "summary.md").write_text("plain words\n")
+    assert cli.main(["summary", "r1"]) == 0
+    assert capsys.readouterr().out == "plain words\n"

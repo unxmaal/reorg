@@ -99,3 +99,15 @@ def test_design(tmp_path, git_repo, fake_runner):
     assert out.read_text() == "# design\n"
     assert manifest(ctx, "design-2") == ["essence.md"]
     assert "--add-dir" not in fake_runner.calls[0]["argv"]
+
+
+def test_summarize(tmp_path, git_repo, fake_runner):
+    fake_runner.files["summary"] = {"summary.md": "plain words\n"}
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    ideas = tmp_path / "ideas.json"
+    ideas.write_text('{"ideas": []}')
+    out = steps.summarize(ctx, ideas)
+    assert out == ctx.run_dir / "artifacts" / "summary.md"
+    assert out.read_text() == "plain words\n"
+    assert manifest(ctx, "summary") == ["ideas.json"]
+    assert "Should I file these as issues on repo?" in fake_runner.calls[0]["input"]

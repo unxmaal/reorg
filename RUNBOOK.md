@@ -246,6 +246,11 @@ Files: `src/reorg/steps.py`, `tests/test_steps.py`
 - `compare(ctx, essence: Path, designs: list[Path]) -> IdeaList`: sandbox `compare`; `context.bundle(...)` as in 6.1; `in/essence.md` and `in/designs/design-<i>.md`; informed spec with the repo; validated `IdeaList` -> `artifacts/ideas.json`. Additionally raise `SchemaError` if any idea names a design number outside `1..len(designs)`.
 - **Test**: manifest has `context/history.txt`, essence and every design; invalid JSON raises `SchemaError`; an idea citing design 4 of 3 raises.
 
+### 6.4 summarize (added after the pilot)
+Files: `src/reorg/prompts/summary.md`, `src/reorg/steps.py`, `src/reorg/pipeline.py`, `src/reorg/cli.py`, tests.
+- `summarize(ctx, ideas) -> Path`: sandbox `summary` holding only `ideas.json`; prompt `summary` with `project` = repo name; output -> `artifacts/summary.md`. Runs last in the pipeline. `reorg run` prints it at the end; `reorg summary <run_id>` prints it again.
+- The summary is the result the owner reads: an opening paragraph naming the main theme, 3 to 6 bold theme groups, one plain sentence per suggestion with *(small|medium|large)*, no code identifiers, ending "Should I file these as issues on <project>?".
+
 ---
 
 ## Phase 7: pipeline
