@@ -34,3 +34,9 @@ def test_demands_plain_language():
     text = render("compare", repo="/r", designs=3)
     assert "plain language" in text
     assert "only in `evidence`" in text
+
+
+def test_macro_first():
+    text = render("compare", repo="/r", designs=3)
+    for s in ('"rebuild"', '"migrate"', '"keep"', "fix inside one part", "Lessons, stated as needs"):
+        assert s in text, s

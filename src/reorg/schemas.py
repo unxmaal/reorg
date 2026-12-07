@@ -24,7 +24,20 @@ class Idea(BaseModel):
         return v
 
 
+class DesignShape(BaseModel):
+    design: int = Field(ge=1)
+    shape: str
+
+
+class Architecture(BaseModel):
+    original: str
+    designs: list[DesignShape] = Field(min_length=1)
+    verdict: Literal["rebuild", "migrate", "keep"]
+    why: str
+
+
 class IdeaList(BaseModel):
+    architecture: Architecture
     ideas: list[Idea] = Field(max_length=30)
 
     @field_validator("ideas")

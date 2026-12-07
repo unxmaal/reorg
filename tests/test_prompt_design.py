@@ -25,3 +25,8 @@ def test_design_prompt_has_no_variables():
     with pytest.raises(FileNotFoundError):
         render("nope")
     assert render("design") == render("design")
+
+
+def test_demands_two_shapes():
+    text = render("design")
+    assert "at least two fundamentally different overall shapes" in text

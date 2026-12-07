@@ -7,6 +7,9 @@ import pytest
 from reorg import paths, steps
 from reorg.schemas import SchemaError
 
+ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "keep", "why": "w"}
+
+
 
 def gh_fail(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no repo")
@@ -64,7 +67,7 @@ def compare_ctx(tmp_path, git_repo, fake_runner, ideas: str):
 
 
 def test_compare(tmp_path, git_repo, fake_runner):
-    ideas = json.dumps({"ideas": [IDEA]})
+    ideas = json.dumps({"architecture": ARCH, "ideas": [IDEA]})
     ctx, essence, designs = compare_ctx(tmp_path, git_repo, fake_runner, ideas)
     result = steps.compare(ctx, essence, designs)
     assert [i.id for i in result.ideas] == ["idea-one"]
@@ -83,7 +86,7 @@ def test_compare_invalid_json(tmp_path, git_repo, fake_runner):
 
 
 def test_compare_design_out_of_range(tmp_path, git_repo, fake_runner):
-    ideas = json.dumps({"ideas": [{**IDEA, "designs": [1, 4]}]})
+    ideas = json.dumps({"architecture": ARCH, "ideas": [{**IDEA, "designs": [1, 4]}]})
     ctx, essence, designs = compare_ctx(tmp_path, git_repo, fake_runner, ideas)
     with pytest.raises(SchemaError):
         steps.compare(ctx, essence, designs)
@@ -111,3 +114,14 @@ def test_summarize(tmp_path, git_repo, fake_runner):
     assert out.read_text() == "plain words\n"
     assert manifest(ctx, "summary") == ["ideas.json"]
     assert "Should I file these as issues on repo?" in fake_runner.calls[0]["input"]
+
+
+def test_design_gets_essence_without_lessons(tmp_path, git_repo, fake_runner):
+    fake_runner.files["design-1"] = {"design.md": "# design\n"}
+    ctx = make_ctx(tmp_path, git_repo, fake_runner)
+    essence = tmp_path / "essence.md"
+    essence.write_text("## Purpose\n\np\n\n## Lessons, stated as needs\n\n- lesson\n\n## Essential constraints\n\nc\n")
+    steps.design(ctx, essence, 1)
+    given = (ctx.run_dir / "sandboxes" / "design-1" / "in" / "essence.md").read_text()
+    assert "## Purpose" in given and "## Essential constraints" in given
+    assert "Lessons" not in given and "- lesson" not in given

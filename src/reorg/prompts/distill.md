@@ -16,7 +16,7 @@ Write one file, `out/essence.md`, with exactly these headings, in this order:
 ## Lessons, stated as needs
 ## Essential constraints
 
-Write what the project is for and why it exists. Name the people involved and what each is trying to get done. Say what the owner values and what wins when values collide. Describe the tensions that pull the project in two directions and how the owner resolves them. List what the project deliberately does not try to be.
+Write what the project is for and why it exists. State outcomes, not the process that produces them: say what must be true for its people when it works, never the loop, pipeline, stages or workflow the current system uses to get there. A designer who reads a process will rebuild that process, and the point is to let them find a different one. Name the people involved and what each is trying to get done. Say what the owner values and what wins when values collide. Describe the tensions that pull the project in two directions and how the owner resolves them. List what the project deliberately does not try to be.
 
 ## Lessons
 

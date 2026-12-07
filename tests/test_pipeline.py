@@ -11,6 +11,9 @@ IDEA = {
     "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
 }
 
+ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "keep", "why": "w"}
+
+
 
 def gh_fail(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no repo")
@@ -28,7 +31,7 @@ def fill(runner, designs=3):
     runner.files["distill"] = {"essence.md": "# essence\n"}
     for i in range(1, designs + 1):
         runner.files[f"design-{i}"] = {"design.md": f"# design {i}\n"}
-    runner.files["compare"] = {"ideas.json": json.dumps({"ideas": [IDEA]})}
+    runner.files["compare"] = {"ideas.json": json.dumps({"architecture": ARCH, "ideas": [IDEA]})}
     runner.files["summary"] = {"summary.md": "plain\n"}
 
 

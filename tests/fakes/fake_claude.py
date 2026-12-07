@@ -3,6 +3,9 @@ import os
 import sys
 from pathlib import Path
 
+ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "keep", "why": "w"}
+
+
 IDEA = {
     "id": "idea-one", "title": "T", "designs": [1], "original_does": "a", "proposal": "b",
     "why_better": "c", "adoption_cost": "S", "risk": "d", "evidence": ["e"],
@@ -10,7 +13,7 @@ IDEA = {
 CANNED = {
     "out/essence.md": "# essence\n",
     "out/design.md": "# design\n",
-    "out/ideas.json": json.dumps({"ideas": [IDEA]}),
+    "out/ideas.json": json.dumps({"architecture": ARCH, "ideas": [IDEA]}),
     "out/summary.md": "The run found one thing.\n\nShould I file these as issues on repo?\n",
 }
 

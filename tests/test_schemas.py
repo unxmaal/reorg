@@ -5,6 +5,9 @@ from pydantic import ValidationError
 
 from reorg.schemas import Idea, IdeaList, SchemaError, load
 
+ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "keep", "why": "w"}
+
+
 
 def mk(**kw):
     d = {
@@ -23,12 +26,12 @@ def mk(**kw):
 
 
 def test_valid():
-    assert len(IdeaList(ideas=[mk(), mk(id="idea-two", designs=[1, 2])]).ideas) == 2
+    assert len(IdeaList(architecture=ARCH, ideas=[mk(), mk(id="idea-two", designs=[1, 2])]).ideas) == 2
 
 
 def test_duplicate_ids_fail():
     with pytest.raises(ValidationError):
-        IdeaList(ideas=[mk(), mk()])
+        IdeaList(architecture=ARCH, ideas=[mk(), mk()])
 
 
 def test_bad_id_fails():
@@ -38,7 +41,7 @@ def test_bad_id_fails():
 
 def test_31_ideas_fail():
     with pytest.raises(ValidationError):
-        IdeaList(ideas=[mk(id=f"idea-{i}") for i in range(31)])
+        IdeaList(architecture=ARCH, ideas=[mk(id=f"idea-{i}") for i in range(31)])
 
 
 def test_empty_designs_fails():
@@ -53,7 +56,7 @@ def test_empty_evidence_fails():
 
 def test_load_good(tmp_path):
     p = tmp_path / "i.json"
-    p.write_text(json.dumps({"ideas": [mk()]}))
+    p.write_text(json.dumps({"architecture": ARCH, "ideas": [mk()]}))
     assert load(p, IdeaList).ideas[0].id == "idea-one"
 
 
@@ -66,6 +69,18 @@ def test_load_bad_json(tmp_path):
 
 def test_load_schema_invalid(tmp_path):
     p = tmp_path / "i.json"
-    p.write_text(json.dumps({"ideas": [mk(id="BAD")]}))
+    p.write_text(json.dumps({"architecture": ARCH, "ideas": [mk(id="BAD")]}))
     with pytest.raises(SchemaError, match=str(p)):
         load(p, IdeaList)
+
+
+def test_architecture_required():
+    with pytest.raises(ValidationError):
+        IdeaList(ideas=[mk()])
+
+
+def test_architecture_verdict_values():
+    with pytest.raises(ValidationError):
+        IdeaList(architecture={**ARCH, "verdict": "maybe"}, ideas=[mk()])
+    for v in ("rebuild", "migrate", "keep"):
+        assert IdeaList(architecture={**ARCH, "verdict": v}, ideas=[]).architecture.verdict == v

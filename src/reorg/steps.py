@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
@@ -43,6 +44,10 @@ def _publish(src: Path, dest: Path) -> Path:
     return dest
 
 
+def without_lessons(text: str) -> str:
+    return re.sub(r"(?ms)^## Lessons\b.*?(?=^## |\Z)", "", text)
+
+
 def distill(ctx: Ctx) -> Path:
     sb = sandbox.create(ctx.run_dir, "distill")
     context.bundle(sb, ctx.repo, ctx.notes, ctx.gh_run)
@@ -53,7 +58,9 @@ def distill(ctx: Ctx) -> Path:
 def design(ctx: Ctx, essence: Path, index: int) -> Path:
     step = f"design-{index}"
     sb = sandbox.create(ctx.run_dir, step)
-    sandbox.add_file(sb, essence, "essence.md")
+    stripped = ctx.run_dir / "artifacts" / "essence-for-designers.md"
+    stripped.write_text(without_lessons(essence.read_text()))
+    sandbox.add_file(sb, stripped, "essence.md")
     out = _run_agent(ctx, step, sb, prompts.render("design"), "design.md")
     return _publish(out, ctx.run_dir / "artifacts" / "designs" / f"{step}.md")
 

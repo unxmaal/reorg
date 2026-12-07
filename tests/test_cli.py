@@ -7,6 +7,9 @@ from reorg import cli
 
 FAKE = Path(__file__).parent / "fakes" / "fake_claude.py"
 
+ARCH = {"original": "o", "designs": [{"design": 1, "shape": "s"}], "verdict": "keep", "why": "w"}
+
+
 
 def gh_fail(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no repo")
@@ -43,7 +46,7 @@ def make_run(home, run_id, repo, status, designs, ideas=None):
     (d / "artifacts").mkdir(parents=True)
     (d / "run.json").write_text(json.dumps({"repo": repo, "status": status, "designs": designs}))
     if ideas is not None:
-        (d / "artifacts" / "ideas.json").write_text(json.dumps({"ideas": ideas}))
+        (d / "artifacts" / "ideas.json").write_text(json.dumps({"architecture": ARCH, "ideas": ideas}))
     return d
 
 

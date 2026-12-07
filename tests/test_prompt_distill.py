@@ -20,3 +20,8 @@ def test_distill_prompt_demands():
     assert positions == sorted(positions)
     for needle in ("out/essence.md", "in/context/", "justification"):
         assert needle in text
+
+
+def test_purpose_is_outcomes_not_process():
+    text = render("distill", repo="/r")
+    assert "outcomes, not the process" in text
